@@ -1,4 +1,5 @@
 import { buildApp } from './presentation/http/app.js';
+import 'dotenv/config';
 
 const app = buildApp();
 
