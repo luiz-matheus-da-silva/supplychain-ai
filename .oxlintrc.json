@@ -1,0 +1,17 @@
+
+{
+    "plugins": [
+      "typescript",
+      "react",
+      "import",
+      "oxc"
+    ],
+    "rules": {
+      "typescript/no-explicit-any": "error",
+      "typescript/no-unused-vars": "error",
+      "react/jsx-key": "error",
+      "react/no-danger": "error",
+      "import/no-cycle": "error"
+    }
+  }
+  

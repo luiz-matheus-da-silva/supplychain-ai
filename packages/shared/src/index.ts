@@ -1,0 +1,1 @@
+export const SUPPLYCHAIN_APP_NAME = 'SupplyChain AI';
