@@ -1,10 +1,10 @@
-
 import {
     pgTable,
     varchar,
     integer,
-    timestamp,
     text,
+    timestamp,
+    primaryKey,
     index,
   } from 'drizzle-orm/pg-core';
   
@@ -13,25 +13,27 @@ import {
   export const reviews = pgTable(
     'reviews',
     {
-      reviewId: varchar('review_id', { length: 50 }).primaryKey(),
+      reviewId: varchar('review_id', { length: 50 }).notNull(),
   
       orderId: varchar('order_id', { length: 50 })
         .notNull()
         .references(() => orders.orderId),
   
-      score: integer('review_score').notNull(),
+      score: integer('score').notNull(),
   
-      commentTitle: text('review_comment_title'),
+      commentTitle: text('comment_title'),
   
-      commentMessage: text('review_comment_message'),
+      commentMessage: text('comment_message'),
   
-      creationDate: timestamp('review_creation_date'),
+      creationDate: timestamp('creation_date'),
   
-      answerTimestamp: timestamp('review_answer_timestamp'),
+      answerTimestamp: timestamp('answer_timestamp'),
     },
     (table) => [
+      primaryKey({
+        columns: [table.reviewId, table.orderId],
+      }),
       index('reviews_order_id_idx').on(table.orderId),
       index('reviews_score_idx').on(table.score),
     ],
   );
-  
