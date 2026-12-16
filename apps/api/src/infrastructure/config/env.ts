@@ -1,6 +1,14 @@
 
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'node:path';
 import { z } from 'zod';
+
+// Carrega o .env localizado na raiz do monorepo.
+const envPath = path.resolve(process.cwd(), '../../.env');
+
+dotenv.config({
+  path: envPath,
+});
 
 const envSchema = z.object({
   NODE_ENV: z
@@ -22,7 +30,7 @@ const envSchema = z.object({
     .default('http://localhost:11434'),
 
   OLLAMA_MODEL: z.preprocess(
-    (value) => value === '' ? undefined : value,
+    (value) => (value === '' ? undefined : value),
     z.string().trim().optional(),
   ),
 
