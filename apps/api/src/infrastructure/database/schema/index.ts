@@ -1,2 +1,9 @@
-// Os schemas das tabelas serão definidos nas próximas etapas.
-export {};
+export * from './customers.js';
+export * from './sellers.js';
+export * from './products.js';
+export * from './category-translation.js';
+export * from './orders.js';
+export * from './order-items.js';
+export * from './payments.js';
+export * from './reviews.js';
+export * from './geolocation.js';
