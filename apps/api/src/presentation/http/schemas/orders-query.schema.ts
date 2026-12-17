@@ -38,7 +38,8 @@ export const ordersQuerySchema = z
   });
 
 export const orderParamsSchema = z.object({
-  id: z.string().uuid('ID do pedido inválido'),
+  // Os IDs do Olist são 32 caracteres hexadecimais, sem o formato de UUID.
+  id: z.string().regex(/^[0-9a-f]{32}$/i, 'ID do pedido inválido'),
 });
 
 export type OrdersQueryInput = z.infer<typeof ordersQuerySchema>;
