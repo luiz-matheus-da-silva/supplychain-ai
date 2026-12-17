@@ -195,8 +195,8 @@ export class PostgresOrdersRepository implements OrdersRepository {
             oi.order_item_id AS "orderItemId",
             oi.product_id AS "productId",
             oi.seller_id AS "sellerId",
-            s.seller_city AS "sellerCity",
-            s.seller_state AS "sellerState",
+            s.city AS "sellerCity",
+            s.state AS "sellerState",
             p.product_category_name AS "categoryName",
             oi.price::float8 AS price,
             oi.freight_value::float8 AS "freightValue"
