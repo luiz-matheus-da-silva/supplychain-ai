@@ -11,10 +11,7 @@ export function DataTable({ columns, children }: { columns: string[]; children: 
         <TableHeader>
           <TableRow>
             {columns.map((column) => (
-              <TableHead
-                key={column}
-                className={column.startsWith('#') ? 'text-right' : undefined}
-              >
+              <TableHead key={column} className={column.startsWith('#') ? 'text-right' : undefined}>
                 {column.replace(/^#/, '')}
               </TableHead>
             ))}

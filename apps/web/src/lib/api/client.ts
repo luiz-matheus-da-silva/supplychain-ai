@@ -5,12 +5,7 @@ const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').
 const TIMEOUT_MS = 30_000;
 
 export type ApiErrorKind =
-  | 'bad-request'
-  | 'unauthorized'
-  | 'not-found'
-  | 'unavailable'
-  | 'timeout'
-  | 'invalid-response';
+  'bad-request' | 'unauthorized' | 'not-found' | 'unavailable' | 'timeout' | 'invalid-response';
 
 const MESSAGES: Record<ApiErrorKind, string> = {
   'bad-request': 'A API recusou a consulta. Revise ou limpe os filtros.',

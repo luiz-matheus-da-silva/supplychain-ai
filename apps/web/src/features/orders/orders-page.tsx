@@ -57,7 +57,9 @@ export function OrdersPage() {
       />
       <div className="flex flex-wrap items-end gap-3">
         <TextFilters
-          fields={[{ name: 'search', label: 'ID do pedido', placeholder: 'Parte do identificador' }]}
+          fields={[
+            { name: 'search', label: 'ID do pedido', placeholder: 'Parte do identificador' },
+          ]}
           values={filters.get}
           onSubmit={filters.set}
         />

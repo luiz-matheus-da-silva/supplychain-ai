@@ -101,8 +101,8 @@ export function DeliveriesPage() {
             registrado na estimativa, conta como atraso.
           </p>
           <p>
-            Taxa de atraso = pedidos com atraso ÷ pedidos com as duas datas. Pedidos sem data real ou
-            estimada ficam fora do cálculo.
+            Taxa de atraso = pedidos com atraso ÷ pedidos com as duas datas. Pedidos sem data real
+            ou estimada ficam fora do cálculo.
           </p>
         </CardContent>
       </Card>
