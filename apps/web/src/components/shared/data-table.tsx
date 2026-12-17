@@ -6,9 +6,9 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components
 /** Cabeçalho "Nome" alinha à esquerda; "#Nome" é coluna numérica, alinhada à direita. */
 export function DataTable({ columns, children }: { columns: string[]; children: ReactNode }) {
   return (
-    <Card className="py-0">
+    <Card className="overflow-hidden py-0">
       <Table>
-        <TableHeader>
+        <TableHeader className="bg-muted">
           <TableRow>
             {columns.map((column) => (
               <TableHead key={column} className={column.startsWith('#') ? 'text-right' : undefined}>

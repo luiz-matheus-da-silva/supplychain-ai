@@ -1,16 +1,30 @@
-import { ChevronLeft, Star } from 'lucide-react';
+import {
+  BadgeCheck,
+  CalendarClock,
+  ChevronLeft,
+  CreditCard,
+  MessageSquare,
+  Package,
+  PackageCheck,
+  ShoppingCart,
+  Star,
+  Truck,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 
 import { DataTable } from '@/components/shared/data-table';
 import { DeliveryStatus } from '@/components/shared/delivery-status';
+import { Ledger } from '@/components/shared/ledger';
+import { StatusBadge } from '@/components/shared/status-badge';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryView } from '@/components/shared/query-view';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { MISSING, formatCurrency, formatDate, formatDateTime, statusLabel } from '@/lib/format';
+import { MISSING, formatCurrency, formatDate, formatDateTime } from '@/lib/format';
+import { formatCity } from '@/lib/city';
 
 import { useOrder } from './api';
 
@@ -22,10 +36,21 @@ const PAYMENT_LABELS: Record<string, string> = {
   not_defined: 'Não definido',
 };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
   return (
     <section className="space-y-2">
-      <h2 className="text-base font-semibold">{title}</h2>
+      <h2 className="flex items-center gap-2 text-base font-semibold">
+        <Icon aria-hidden className="size-4 text-muted-foreground" />
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -58,43 +83,44 @@ export function OrderDetailsPage() {
 
       <QueryView query={query}>
         {({ data: order }) => (
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary">{statusLabel(order.status)}</Badge>
+          <div className="space-y-8">
+            <Card className="py-6">
+              <CardContent className="space-y-6 px-6">
+                <div className="mx-auto max-w-xl space-y-2">
                   <DeliveryStatus
+                    large
                     delivered={order.deliveredCustomerAt}
                     estimated={order.estimatedDeliveryAt}
                   />
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <ol className="grid gap-4 sm:grid-cols-5">
-                  {[
-                    ['Compra', formatDateTime(order.purchaseTimestamp)],
-                    ['Aprovação', formatDateTime(order.approvedAt)],
-                    ['Postagem', formatDateTime(order.deliveredCarrierAt)],
-                    ['Entrega', formatDateTime(order.deliveredCustomerAt)],
-                    ['Previsão de entrega', formatDate(order.estimatedDeliveryAt)],
-                  ].map(([label, value], index) => (
-                    <li
-                      key={label}
-                      className={`border-t-2 pt-2 ${index === 4 ? 'border-dashed border-warning' : value === MISSING ? '' : 'border-primary'}`}
-                    >
-                      <p className="text-xs text-muted-foreground">{label}</p>
+                </div>
+                <ol className="grid gap-4 border-t border-dashed pt-4 sm:grid-cols-5">
+                  {(
+                    [
+                      [ShoppingCart, 'Compra', formatDateTime(order.purchaseTimestamp)],
+                      [BadgeCheck, 'Aprovação', formatDateTime(order.approvedAt)],
+                      [Truck, 'Postagem', formatDateTime(order.deliveredCarrierAt)],
+                      [PackageCheck, 'Entrega', formatDateTime(order.deliveredCustomerAt)],
+                      [CalendarClock, 'Previsão de entrega', formatDate(order.estimatedDeliveryAt)],
+                    ] as const
+                  ).map(([Icon, label, value]) => (
+                    <li key={label}>
+                      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Icon aria-hidden className="size-3.5" />
+                        {label}
+                      </p>
                       <p className="text-sm font-medium tabular-nums">{value}</p>
                     </li>
                   ))}
                 </ol>
-                <p className="text-sm">
-                  <span className="text-muted-foreground">Cliente: </span>
+                <p className="flex flex-wrap items-center gap-2 text-sm">
+                  <StatusBadge status={order.status} />
+                  <span className="text-muted-foreground">Cliente</span>
                   <span className="font-mono text-xs break-all">{order.customerId}</span>
                 </p>
               </CardContent>
             </Card>
 
-            <Section title="Itens">
+            <Section title="Itens" icon={Package}>
               {order.items.length === 0 ? (
                 <Absent>Este pedido não possui itens registrados.</Absent>
               ) : (
@@ -116,7 +142,8 @@ export function OrderDetailsPage() {
                       <TableCell>{item.categoryName ?? MISSING}</TableCell>
                       <TableCell className="font-mono text-xs">{item.sellerId}</TableCell>
                       <TableCell>
-                        {item.sellerCity ?? MISSING} / {item.sellerState ?? MISSING}
+                        {formatCity(item.sellerCity, item.sellerState) ?? MISSING} /{' '}
+                        {item.sellerState ?? MISSING}
                       </TableCell>
                       <TableCell className="text-right">{formatCurrency(item.price)}</TableCell>
                       <TableCell className="text-right">
@@ -129,26 +156,25 @@ export function OrderDetailsPage() {
             </Section>
 
             <div className="grid gap-6 lg:grid-cols-2">
-              <Section title="Pagamentos">
+              <Section title="Pagamentos" icon={CreditCard}>
                 {order.payments.length === 0 ? (
                   <Absent>Sem pagamentos registrados.</Absent>
                 ) : (
-                  <DataTable columns={['Sequência', 'Tipo', '#Parcelas', '#Valor']}>
-                    {order.payments.map((payment) => (
-                      <TableRow key={payment.sequential}>
-                        <TableCell>{payment.sequential}</TableCell>
-                        <TableCell>{PAYMENT_LABELS[payment.type] ?? payment.type}</TableCell>
-                        <TableCell className="text-right">{payment.installments}</TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(payment.value)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </DataTable>
+                  <Card>
+                    <CardContent>
+                      <Ledger
+                        lines={order.payments.map((payment) => ({
+                          label: PAYMENT_LABELS[payment.type] ?? payment.type,
+                          value: formatCurrency(payment.value),
+                          hint: `Sequência ${payment.sequential} · ${payment.installments} ${payment.installments === 1 ? 'parcela' : 'parcelas'}`,
+                        }))}
+                      />
+                    </CardContent>
+                  </Card>
                 )}
               </Section>
 
-              <Section title="Avaliações">
+              <Section title="Avaliações" icon={MessageSquare}>
                 {order.reviews.length === 0 ? (
                   <Absent>Pedido sem avaliação.</Absent>
                 ) : (

@@ -12,7 +12,7 @@ describe('layout e navegação', () => {
     mockApi();
     renderApp('/');
 
-    expect(screen.getByText('Inteligência logística')).toBeInTheDocument();
+    expect(screen.getByText('Prometido × entregue')).toBeInTheDocument();
     expect(within(nav()).getAllByRole('link')).toHaveLength(6);
     expect(within(nav()).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
       'aria-current',

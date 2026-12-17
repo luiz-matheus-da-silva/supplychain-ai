@@ -1,7 +1,6 @@
 import { BrainCircuit, LayoutDashboard, Package, ReceiptText, Store, Truck } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 
-import { Separator } from '@/components/ui/separator';
 import {
   Sidebar,
   SidebarContent,
@@ -41,7 +40,11 @@ function Navigation() {
           const active = isCurrent(pathname, to);
           return (
             <SidebarMenuItem key={to}>
-              <SidebarMenuButton asChild isActive={active} className="h-11 md:h-9">
+              <SidebarMenuButton
+                asChild
+                isActive={active}
+                className="h-11 data-active:bg-primary data-active:text-primary-foreground md:h-9"
+              >
                 <Link
                   to={to}
                   aria-current={active ? 'page' : undefined}
@@ -66,11 +69,14 @@ export function AppLayout() {
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader className="px-4 py-4">
-          <p className="text-base font-semibold tracking-tight">
-            SupplyChain<span className="text-primary">AI</span>
-          </p>
-          <p className="text-xs text-muted-foreground">Inteligência logística</p>
+        <SidebarHeader className="gap-2 px-4 py-5">
+          <p className="text-lg font-bold tracking-tight [font-stretch:115%]">SupplyChainAI</p>
+          <div aria-hidden className="relative h-3">
+            <span className="absolute inset-x-0 top-1/2 h-px bg-input" />
+            <span className="absolute top-1/2 left-1/2 h-1 w-1/5 -translate-y-1/2 bg-destructive" />
+            <span className="absolute left-1/2 h-3 w-0.5 bg-foreground" />
+          </div>
+          <p className="text-xs text-muted-foreground">Prometido × entregue</p>
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
@@ -86,8 +92,7 @@ export function AppLayout() {
       <SidebarInset className="min-w-0">
         <header className="flex h-12 items-center gap-2 border-b px-4">
           <SidebarTrigger aria-label="Alternar menu" className="size-11 md:size-8" />
-          <Separator orientation="vertical" className="h-4! self-center!" />
-          <p className="text-sm font-medium">{section}</p>
+          <p className="text-sm text-muted-foreground">{section}</p>
         </header>
         <div className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-6">
           <Outlet />

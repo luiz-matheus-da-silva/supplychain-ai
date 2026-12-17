@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react';
+import { Info, TriangleAlert } from 'lucide-react';
 
 import { DataTable } from '@/components/shared/data-table';
 import { SelectFilter, TextFilters } from '@/components/shared/filters';
@@ -6,9 +6,9 @@ import { PageHeader } from '@/components/shared/page-header';
 import { PaginationBar } from '@/components/shared/pagination-bar';
 import { PeriodFilter } from '@/components/shared/period-filter';
 import { EmptyBlock, QueryView } from '@/components/shared/query-view';
+import { Toolbar } from '@/components/shared/toolbar';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { useUrlFilters } from '@/hooks/use-url-filters';
 import {
@@ -20,6 +20,7 @@ import {
   formatPercent,
   formatPeriod,
 } from '@/lib/format';
+import { formatCity, stripAccents } from '@/lib/city';
 
 import { useSellers } from './api';
 
@@ -60,9 +61,9 @@ export function SellersPage() {
   const state = filters.get('state');
   const query = useSellers({
     page: filters.page,
-    search: filters.get('search'),
+    search: stripAccents(filters.get('search')),
     sellerId: filters.get('sellerId'),
-    city: filters.get('city'),
+    city: stripAccents(filters.get('city')),
     state,
     from,
     to,
@@ -75,7 +76,7 @@ export function SellersPage() {
         title="Vendedores"
         description={`Métricas de pedidos comprados em: ${formatPeriod(from, to)}. Ordenados por identificador; não é um ranking.`}
       />
-      <div className="flex flex-wrap items-end gap-3">
+      <Toolbar>
         <TextFilters
           fields={[
             { name: 'search', label: 'Busca', placeholder: 'ID, cidade ou UF' },
@@ -98,29 +99,35 @@ export function SellersPage() {
           onChange={(value) => filters.set({ state: value })}
         />
         <PeriodFilter from={from} to={to} onChange={filters.set} />
-      </div>
+      </Toolbar>
 
       <QueryView query={query} onClear={onClear}>
         {({ data, pagination, metadata }) => (
           <div className="space-y-4">
-            <Alert>
-              <Info />
-              <AlertTitle>
-                Período analisado: {formatPeriod(metadata.period.from, metadata.period.to)} (data da
-                compra)
-              </AlertTitle>
-              <AlertDescription>
-                <ul className="list-disc space-y-1 pl-4">
-                  {metadata.limitations.map((limitation) => (
-                    <li key={limitation}>{limitation}</li>
-                  ))}
-                  <li>
-                    “Amostra pequena” marca taxas calculadas com menos de {SMALL_SAMPLE} entregas
-                    elegíveis; não as use para comparar vendedores.
-                  </li>
-                </ul>
-              </AlertDescription>
-            </Alert>
+            <div className="space-y-2">
+              <Alert variant="info">
+                <Info />
+                <AlertTitle>
+                  Período analisado: {formatPeriod(metadata.period.from, metadata.period.to)} (data
+                  da compra)
+                </AlertTitle>
+              </Alert>
+              <Alert variant="warning">
+                <TriangleAlert />
+                <AlertTitle>Cuidados na leitura</AlertTitle>
+                <AlertDescription>
+                  <ul className="list-disc space-y-1 pl-4">
+                    {metadata.limitations.map((limitation) => (
+                      <li key={limitation}>{limitation}</li>
+                    ))}
+                    <li>
+                      “Amostra pequena” marca taxas calculadas com menos de {SMALL_SAMPLE} entregas
+                      elegíveis; não as use para comparar vendedores.
+                    </li>
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            </div>
 
             {data.length === 0 ? (
               <EmptyBlock
@@ -138,7 +145,10 @@ export function SellersPage() {
                       </TableCell>
                       <TableCell>
                         <p>
-                          {seller.city ?? MISSING} / {seller.state ?? MISSING}
+                          <span title={seller.city ?? undefined}>
+                            {formatCity(seller.city, seller.state) ?? MISSING}
+                          </span>{' '}
+                          / {seller.state ?? MISSING}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           CEP {seller.zipCodePrefix ?? MISSING}
@@ -171,7 +181,10 @@ export function SellersPage() {
                               {formatPercent(seller.lateDeliveryRate)}
                             </span>
                             {seller.eligibleDeliveredOrders < SMALL_SAMPLE && (
-                              <Badge variant="outline" className="text-warning">
+                              <Badge
+                                variant="outline"
+                                className="border-warning/45 bg-warning/10 text-warning"
+                              >
                                 Amostra pequena
                               </Badge>
                             )}
@@ -198,21 +211,17 @@ export function SellersPage() {
               </div>
             )}
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Como cada métrica é calculada</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <dl className="grid gap-4 text-sm md:grid-cols-2">
-                  {Object.entries(metadata.metricDefinitions).map(([key, definition]) => (
-                    <div key={key}>
-                      <dt className="font-medium">{METRIC_LABELS[key] ?? key}</dt>
-                      <dd className="text-muted-foreground">{definition}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </CardContent>
-            </Card>
+            <section className="space-y-3 pt-4">
+              <h2 className="text-sm font-semibold">Como cada métrica é calculada</h2>
+              <dl className="grid gap-x-8 gap-y-4 text-sm md:grid-cols-2 xl:grid-cols-3">
+                {Object.entries(metadata.metricDefinitions).map(([key, definition]) => (
+                  <div key={key} className="border-t border-dashed pt-2">
+                    <dt className="text-xs">{METRIC_LABELS[key] ?? key}</dt>
+                    <dd className="text-muted-foreground">{definition}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           </div>
         )}
       </QueryView>
