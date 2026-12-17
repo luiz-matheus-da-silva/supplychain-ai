@@ -227,9 +227,9 @@ export class PostgresOrdersRepository implements OrdersRepository {
         `
           SELECT
             review_id AS "reviewId",
-            review_score AS score,
-            review_comment_title AS "commentTitle",
-            review_comment_message AS "commentMessage"
+            score,
+            comment_title AS "commentTitle",
+            comment_message AS "commentMessage"
           FROM reviews
           WHERE order_id = $1;
         `,
