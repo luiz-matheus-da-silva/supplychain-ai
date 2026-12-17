@@ -19,6 +19,8 @@ const envSchema = z.object({
 
   API_PORT: z.coerce.number().int().positive().default(3000),
 
+  CORS_ORIGIN: z.string().url().default('http://localhost:5173'),
+
   DATABASE_URL: z
     .string()
     .trim()

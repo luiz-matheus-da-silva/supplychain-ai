@@ -1,8 +1,10 @@
 
+import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance } from 'fastify';
 
 import type { AnalyticsRepository } from '../../application/analytics/ports/analytics.repository.js';
 
+import { env } from '../../infrastructure/config/env.js';
 import { PostgresAnalyticsRepository } from '../../infrastructure/analytics/repositories/postgres-analytics.repository.js';
 
 import { createAnalyticsRoutes } from './routes/analytics.routes.js';
@@ -52,6 +54,8 @@ export function buildApp(
 
   const sellersRepository =
     options.sellersRepository ?? new PostgresSellersRepository();
+
+  app.register(cors, { origin: env.CORS_ORIGIN, methods: ['GET'] });
 
   app.get('/health', async () => {
     return {
