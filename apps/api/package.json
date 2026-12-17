@@ -13,7 +13,10 @@
     "count:dataset": "tsx src/scripts/count-olist-records.ts",
     "validate:records": "tsx src/scripts/validate-all-records.ts",
     "validate:integrity": "tsx src/scripts/validate-olist-integrity.ts",
-    "inspect:reviews": "tsx src/scripts/inspect-review-duplicates.ts"
+    "inspect:reviews": "tsx src/scripts/inspect-review-duplicates.ts",
+    "import:dataset": "tsx src/scripts/import-olist.ts",
+    "validate:imported-counts": "tsx src/scripts/validate-imported-counts.ts",
+    "validate:foreign-keys": "tsx src/scripts/validate-foreign-keys.ts"
   },
   "keywords": [],
   "author": "",
