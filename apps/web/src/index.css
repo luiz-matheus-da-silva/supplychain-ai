@@ -1,15 +1,19 @@
 @import 'tailwindcss';
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
-@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource/spline-sans-mono/400.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Inter Variable', sans-serif;
-    --font-mono: 'IBM Plex Mono', monospace;
+    --font-sans: 'Archivo Variable', sans-serif;
+    --font-mono: 'Spline Sans Mono', monospace;
+    --color-status-invoiced: var(--status-invoiced);
+    --color-status-processing: var(--status-processing);
+    --color-status-approved: var(--status-approved);
+    --color-info: var(--info);
     --color-success: var(--success);
     --color-warning: var(--warning);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -53,44 +57,48 @@
 }
 
 /*
- * Papel de expedição: fundo frio e claro, tinta azul-petróleo.
- * Verde = prazo cumprido, vermelho = atraso, âmbar = ressalva sobre o dado.
+ * Grafite para estrutura e ação. Cor só com significado: verde = no prazo,
+ * vermelho = atraso, âmbar = ressalva sobre o dado, azul = informação.
  */
 :root {
-    --background: oklch(0.982 0.004 220);
-    --foreground: oklch(0.23 0.025 232);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.23 0.025 232);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.23 0.025 232);
-    --primary: oklch(0.43 0.075 225);
-    --primary-foreground: oklch(0.985 0.003 220);
-    --secondary: oklch(0.955 0.008 220);
-    --secondary-foreground: oklch(0.32 0.03 232);
-    --muted: oklch(0.955 0.007 220);
-    --muted-foreground: oklch(0.49 0.025 232);
-    --accent: oklch(0.945 0.015 220);
-    --accent-foreground: oklch(0.3 0.05 228);
-    --destructive: oklch(0.52 0.18 27);
-    --success: oklch(0.52 0.11 155);
-    --warning: oklch(0.55 0.11 70);
-    --border: oklch(0.9 0.008 225);
-    --input: oklch(0.84 0.012 225);
-    --ring: oklch(0.55 0.08 225);
-    --chart-1: oklch(0.43 0.075 225);
-    --chart-2: oklch(0.52 0.11 155);
-    --chart-3: oklch(0.52 0.18 27);
-    --chart-4: oklch(0.55 0.11 70);
-    --chart-5: oklch(0.65 0.03 232);
-    --radius: 0.5rem;
-    --sidebar: oklch(0.982 0.004 220);
-    --sidebar-foreground: oklch(0.32 0.03 232);
-    --sidebar-primary: oklch(0.43 0.075 225);
-    --sidebar-primary-foreground: oklch(0.985 0.003 220);
-    --sidebar-accent: oklch(0.935 0.018 220);
-    --sidebar-accent-foreground: oklch(0.3 0.06 228);
-    --sidebar-border: oklch(0.9 0.008 225);
-    --sidebar-ring: oklch(0.55 0.08 225);
+    --background: oklch(0.958 0.003 260);
+    --foreground: oklch(0.2 0.01 265);
+    --card: oklch(0.998 0 0);
+    --card-foreground: oklch(0.2 0.01 265);
+    --popover: oklch(0.998 0 0);
+    --popover-foreground: oklch(0.2 0.01 265);
+    --primary: oklch(0.27 0.012 265);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.93 0.004 260);
+    --secondary-foreground: oklch(0.27 0.012 265);
+    --muted: oklch(0.945 0.003 260);
+    --muted-foreground: oklch(0.47 0.012 265);
+    --accent: oklch(0.93 0.004 260);
+    --accent-foreground: oklch(0.2 0.01 265);
+    --destructive: oklch(0.52 0.2 27);
+    --success: oklch(0.47 0.12 150);
+    --warning: oklch(0.5 0.11 65);
+    --border: oklch(0.89 0.004 260);
+    --input: oklch(0.8 0.007 260);
+    --ring: oklch(0.45 0.02 265);
+    --chart-1: oklch(0.27 0.012 265);
+    --chart-2: oklch(0.47 0.12 150);
+    --chart-3: oklch(0.52 0.2 27);
+    --chart-4: oklch(0.5 0.11 65);
+    --chart-5: oklch(0.65 0.007 265);
+    --radius: 0.3rem;
+    --sidebar: oklch(0.958 0.003 260);
+    --sidebar-foreground: oklch(0.3 0.01 265);
+    --sidebar-primary: oklch(0.27 0.012 265);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.92 0.004 260);
+    --sidebar-accent-foreground: oklch(0.2 0.01 265);
+    --sidebar-border: oklch(0.89 0.004 260);
+    --sidebar-ring: oklch(0.45 0.02 265);
+    --info: oklch(0.47 0.13 250);
+    --status-invoiced: oklch(0.48 0.16 300);
+    --status-processing: oklch(0.48 0.08 200);
+    --status-approved: oklch(0.5 0.15 350);
 }
 
 @layer base {
@@ -103,6 +111,21 @@
   html {
     @apply font-sans;
     }
+}
+
+/* Archivo tem eixo de largura: título alargado como placa; rótulos em largura normal, sem caixa alta. */
+@layer components {
+  h1,
+  h2,
+  [data-slot='card-title'] {
+    font-stretch: 115%;
+  }
+
+  [data-slot='table-head'] {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
