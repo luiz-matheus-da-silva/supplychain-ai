@@ -6,9 +6,13 @@ import type { AnalyticsRepository } from '../../application/analytics/ports/anal
 import { PostgresAnalyticsRepository } from '../../infrastructure/analytics/repositories/postgres-analytics.repository.js';
 
 import { createAnalyticsRoutes } from './routes/analytics.routes.js';
+import { createOrdersRoutes } from './routes/orders.routes.js';
+import { OrdersRepository } from '../../application/orders/ports/orders.repository.js';
+import { PostgresOrdersRepository } from '../../infrastructure/orders/repositories/postgres-orders.repository.js';
 
 interface BuildAppOptions {
   analyticsRepository?: AnalyticsRepository;
+  ordersRepository?: OrdersRepository;
 }
 
 export function buildApp(
@@ -22,6 +26,10 @@ export function buildApp(
     options.analyticsRepository ??
     new PostgresAnalyticsRepository();
 
+  const ordersRepository =
+    options.ordersRepository ??
+    new PostgresOrdersRepository();
+
   app.get('/health', async () => {
     return {
       status: 'ok',
@@ -30,6 +38,10 @@ export function buildApp(
   });
 
   app.register(createAnalyticsRoutes(analyticsRepository), {
+    prefix: '/api',
+  });
+
+  app.register(createOrdersRoutes(ordersRepository), {
     prefix: '/api',
   });
 
