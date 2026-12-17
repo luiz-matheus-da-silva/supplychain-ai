@@ -34,7 +34,11 @@ export function PaginationBar({
             </Button>
           </PaginationItem>
           <PaginationItem>
-            <Button variant="outline" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>
+            <Button
+              variant="outline"
+              disabled={page >= totalPages}
+              onClick={() => onPage(page + 1)}
+            >
               Próxima
               <ChevronRight />
             </Button>

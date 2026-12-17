@@ -139,7 +139,9 @@ export function OrderDetailsPage() {
                         <TableCell>{payment.sequential}</TableCell>
                         <TableCell>{PAYMENT_LABELS[payment.type] ?? payment.type}</TableCell>
                         <TableCell className="text-right">{payment.installments}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(payment.value)}</TableCell>
+                        <TableCell className="text-right">
+                          {formatCurrency(payment.value)}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </DataTable>

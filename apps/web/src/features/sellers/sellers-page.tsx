@@ -79,7 +79,12 @@ export function SellersPage() {
         <TextFilters
           fields={[
             { name: 'search', label: 'Busca', placeholder: 'ID, cidade ou UF' },
-            { name: 'sellerId', label: 'ID do vendedor', placeholder: 'ID completo', maxLength: 50 },
+            {
+              name: 'sellerId',
+              label: 'ID do vendedor',
+              placeholder: 'ID completo',
+              maxLength: 50,
+            },
             { name: 'city', label: 'Cidade' },
           ]}
           values={filters.get}

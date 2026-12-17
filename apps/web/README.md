@@ -1,32 +1,63 @@
-# React + TypeScript + Vite
+# SupplyChainAI — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Interface da plataforma, sobre os dados históricos do _Brazilian E-Commerce Public Dataset by Olist_.
 
-Currently, two official plugins are available:
+## Tecnologias
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, React Router, TanStack Query, Recharts, Zod,
+Lucide. Testes com Vitest e React Testing Library.
 
-## React Compiler
+## Estrutura
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+src/
+  app/          layout, rotas e providers
+  components/
+    ui/         shadcn/ui (gerado pela CLI)
+    shared/     composições reutilizadas entre páginas
+  features/     dashboard, orders, products, sellers, deliveries, ai-insights
+  hooks/        filtros na URL e detecção de mobile
+  lib/          cliente HTTP, paginação e formatação
+  test/         testes e simulação da API
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Cada feature tem `api.ts` (schema Zod, tipos e hook) e a página.
+
+## Como rodar (a partir da raiz do repositório)
+
+```bash
+npm install
+docker compose up -d                               # PostgreSQL
+cp .env.example .env                               # ajuste DATABASE_URL (porta 5433 no compose) e JWT_SECRET
+npm run db:migrate
+npm run import:dataset --workspace apps/api        # CSVs do Olist em data/olist/raw
+npm run dev:api                                    # http://localhost:3000
+cp apps/web/.env.example apps/web/.env
+npm run dev:web                                    # http://localhost:5173
+```
+
+## Configuração
+
+| Variável            | Onde            | Padrão                  |
+| ------------------- | --------------- | ----------------------- |
+| `VITE_API_BASE_URL` | `apps/web/.env` | `http://localhost:3000` |
+| `CORS_ORIGIN`       | `.env` da raiz  | `http://localhost:5173` |
+
+Se o frontend rodar em outra porta ou domínio, ajuste `CORS_ORIGIN`.
+
+## Qualidade
+
+```bash
+npm test --workspace apps/web        # não depende de API, banco nem Ollama
+npm run typecheck                    # todos os workspaces
+npm run build --workspace apps/web
+```
+
+## Limitações conhecidas
+
+- **Fuso:** a importação gravou os horários convertidos para UTC e a API converte de novo ao ler. Em
+  uma máquina em São Paulo, os horários aparecem 3 h depois do valor do CSV, e os filtros de período
+  podem incluir ou excluir pedidos próximos da meia-noite. A comparação de atraso não é afetada.
+- A API não fornece séries temporais, por isso não há gráfico de evolução mensal.
+- "Amostra pequena" (menos de 30 entregas elegíveis) é uma convenção de leitura da interface.
+- AI Insights ainda não tem endpoints: nada é executado nem simulado.
