@@ -12,11 +12,23 @@ import { PostgresOrdersRepository } from '../../infrastructure/orders/repositori
 import type { ProductsRepository } from '../../application/products/ports/products.repository.js';
 import { PostgresProductsRepository } from '../../infrastructure/products/repositories/postgres-products.repository.js';
 import { createProductsRoutes } from './routes/products.routes.js';
+import type {
+  SellersRepository,
+} from '../../application/sellers/ports/sellers.repository.js';
+
+import {
+  PostgresSellersRepository,
+} from '../../infrastructure/sellers/repositories/postgres-sellers.repository.js';
+
+import {
+  createSellersRoutes,
+} from './routes/sellers.routes.js';
 
 interface BuildAppOptions {
   analyticsRepository?: AnalyticsRepository;
   ordersRepository?: OrdersRepository;
   productsRepository?: ProductsRepository;
+  sellersRepository?: SellersRepository;
 }
 
 export function buildApp(
@@ -38,6 +50,9 @@ export function buildApp(
     options.productsRepository ??
     new PostgresProductsRepository();
 
+  const sellersRepository =
+    options.sellersRepository ?? new PostgresSellersRepository();
+
   app.get('/health', async () => {
     return {
       status: 'ok',
@@ -54,6 +69,10 @@ export function buildApp(
   });
 
   app.register(createProductsRoutes(productsRepository), {
+    prefix: '/api',
+  });
+
+  app.register(createSellersRoutes(sellersRepository), {
     prefix: '/api',
   });
 
