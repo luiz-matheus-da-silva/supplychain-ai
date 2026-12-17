@@ -1,16 +1,18 @@
+
 import { buildApp } from './presentation/http/app.js';
-import 'dotenv/config';
+import { env } from './infrastructure/config/env.js';
 
 const app = buildApp();
 
 const start = async (): Promise<void> => {
   try {
-    const port = Number(process.env.API_PORT ?? 3000);
-    const host = process.env.API_HOST ?? '0.0.0.0';
-
-    await app.listen({ port, host });
+    await app.listen({
+      port: env.API_PORT,
+      host: env.API_HOST,
+    });
   } catch (error) {
-    app.log.error(error);
+    app.log.error({ err: error }, 'Erro ao iniciar a API');
+    await app.close();
     process.exit(1);
   }
 };
