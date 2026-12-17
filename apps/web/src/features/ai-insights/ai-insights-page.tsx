@@ -47,7 +47,7 @@ export function AiInsightsPage() {
         title="AI Insights"
         description="Área preparada para as análises assistidas por IA."
       />
-      <Alert>
+      <Alert variant="warning">
         <Lock />
         <AlertTitle>Workflows ainda não disponíveis</AlertTitle>
         <AlertDescription>
@@ -105,16 +105,16 @@ export function AiInsightsPage() {
                 </div>
               </CardContent>
             </Card>
-            <div className="grid gap-4 md:grid-cols-2">
-              {RESULT_AREAS.map(([title, text]) => (
-                <Card key={title}>
-                  <CardHeader>
-                    <CardTitle>{title}</CardTitle>
-                    <CardDescription>{text}</CardDescription>
-                  </CardHeader>
-                </Card>
-              ))}
-            </div>
+            <Card>
+              <CardContent className="divide-y divide-dashed">
+                {RESULT_AREAS.map(([title, text]) => (
+                  <section key={title} className="grid gap-1 py-4 md:grid-cols-[1fr_3fr]">
+                    <h2 className="text-sm font-semibold">{title}</h2>
+                    <p className="text-sm text-muted-foreground">{text}</p>
+                  </section>
+                ))}
+              </CardContent>
+            </Card>
           </TabsContent>
         ))}
       </Tabs>

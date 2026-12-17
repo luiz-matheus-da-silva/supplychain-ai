@@ -1,12 +1,12 @@
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
+import { CircleCheck, Clock, PackageCheck } from 'lucide-react';
 
-import { DeliverySplit } from '@/components/shared/delivery-split';
+import { DeliveryGrid } from '@/components/shared/delivery-grid';
+import { DeliveryStatus } from '@/components/shared/delivery-status';
+import { Ledger } from '@/components/shared/ledger';
 import { PageHeader } from '@/components/shared/page-header';
 import { PeriodFilter } from '@/components/shared/period-filter';
 import { EmptyBlock, QueryView } from '@/components/shared/query-view';
-import { StatStrip } from '@/components/shared/stat-strip';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { Card, CardContent } from '@/components/ui/card';
 import { useUrlFilters } from '@/hooks/use-url-filters';
 import { formatInteger, formatPercent, formatPeriod } from '@/lib/format';
 
@@ -36,76 +36,69 @@ export function DeliveriesPage() {
               onClear={onClear}
             />
           ) : (
-            <div className="space-y-4">
-              <StatStrip
-                stats={[
-                  {
-                    label: 'Pedidos entregues',
-                    value: formatInteger(data.totalDeliveredOrders),
-                    hint: 'Com data real e estimada',
-                  },
-                  { label: 'No prazo', value: formatInteger(data.onTimeDeliveredOrders) },
-                  { label: 'Com atraso', value: formatInteger(data.lateDeliveredOrders) },
-                  { label: 'Taxa de atraso', value: formatPercent(data.lateDeliveryRate) },
-                ]}
-              />
-              <Card>
-                <CardHeader>
-                  <CardTitle>No prazo × com atraso</CardTitle>
-                  <CardDescription>Quantidade de pedidos entregues no período.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <ChartContainer config={{ orders: { label: 'Pedidos' } }} className="h-64 w-full">
-                    <BarChart
-                      accessibilityLayer
-                      data={[
-                        { name: 'No prazo', orders: data.onTimeDeliveredOrders },
-                        { name: 'Com atraso', orders: data.lateDeliveredOrders },
-                      ]}
-                    >
-                      <CartesianGrid vertical={false} />
-                      <XAxis dataKey="name" tickLine={false} axisLine={false} />
-                      <YAxis
-                        tickLine={false}
-                        axisLine={false}
-                        width={64}
-                        tickFormatter={(value) => formatInteger(Number(value))}
-                      />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="orders" radius={4} maxBarSize={96} isAnimationActive={false}>
-                        <Cell fill="var(--success)" />
-                        <Cell fill="var(--destructive)" />
-                      </Bar>
-                    </BarChart>
-                  </ChartContainer>
-                  <DeliverySplit
-                    onTime={data.onTimeDeliveredOrders}
-                    late={data.lateDeliveredOrders}
-                    lateRate={data.lateDeliveryRate}
+            <Card className="py-6">
+              <CardContent className="grid gap-8 px-6 lg:grid-cols-[1fr_2fr]">
+                <div className="space-y-6">
+                  <div>
+                    <p className="text-8xl leading-none font-bold tracking-tight tabular-nums [font-stretch:65%]">
+                      {formatPercent(data.lateDeliveryRate)}
+                    </p>
+                    <p className="mt-2 text-sm text-muted-foreground">Taxa de atraso</p>
+                  </div>
+                  <Ledger
+                    lines={[
+                      {
+                        label: 'Pedidos entregues',
+                        icon: PackageCheck,
+                        value: formatInteger(data.totalDeliveredOrders),
+                        hint: 'Com data real e estimada',
+                      },
+                      {
+                        label: 'No prazo',
+                        icon: CircleCheck,
+                        value: formatInteger(data.onTimeDeliveredOrders),
+                      },
+                      {
+                        label: 'Com atraso',
+                        icon: Clock,
+                        value: formatInteger(data.lateDeliveredOrders),
+                      },
+                    ]}
                   />
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+                <DeliveryGrid
+                  onTime={data.onTimeDeliveredOrders}
+                  late={data.lateDeliveredOrders}
+                  lateRate={data.lateDeliveryRate}
+                />
+              </CardContent>
+            </Card>
           )
         }
       </QueryView>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Como o atraso é calculado</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <p>
+      <section className="grid gap-6 pt-4 lg:grid-cols-[2fr_1fr]">
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <h2 className="font-semibold text-foreground">Como o atraso é calculado</h2>
+          <p className="max-w-prose">
             Há atraso observado quando a data real de entrega é posterior à data estimada. A
             comparação considera data e hora: uma entrega no próprio dia previsto, depois do horário
             registrado na estimativa, conta como atraso.
           </p>
-          <p>
+          <p className="max-w-prose">
             Taxa de atraso = pedidos com atraso ÷ pedidos com as duas datas. Pedidos sem data real
             ou estimada ficam fora do cálculo.
           </p>
-        </CardContent>
-      </Card>
+        </div>
+        <figure className="space-y-3">
+          <figcaption className="text-sm font-semibold">Como ler a régua de prazo</figcaption>
+          <DeliveryStatus delivered="2018-01-04T12:00:00Z" estimated="2018-01-10T12:00:00Z" />
+          <DeliveryStatus delivered="2018-01-13T12:00:00Z" estimated="2018-01-10T12:00:00Z" />
+          <p className="text-xs text-muted-foreground">
+            Exemplo ilustrativo, não são pedidos reais.
+          </p>
+        </figure>
+      </section>
     </>
   );
 }
