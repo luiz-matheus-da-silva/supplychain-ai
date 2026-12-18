@@ -2,6 +2,7 @@ import type { AnalyticsRepository } from '../application/analytics/ports/analyti
 import { createDeliveryAnalysisGraph } from '../application/ai/delivery-analysis/delivery-analysis.graph.js';
 import {
   RunDeliveryAnalysis,
+  type DeliveryAnalysisGraph,
   type DeliveryAnalysisRunner,
 } from '../application/ai/use-cases/run-delivery-analysis.js';
 
@@ -15,14 +16,18 @@ import { createOllamaClient } from '../infrastructure/ai/ollama.client.js';
  * É o único lugar que conhece as implementações concretas e as liga:
  *
  *   PostgresAnalyticsRepository ─┐
- *                                ├─► createDeliveryAnalysisGraph ─► RunDeliveryAnalysis
+ *                                ├─► createDeliveryAnalysisGraph ─► grafo compilado
  *   Ollama ─► chain LangChain ───┘
  *
  * O resto do código depende apenas de interfaces (portas).
+ *
+ * Devolve o GRAFO COMPILADO. Ele é usado em dois lugares:
+ *   - pelo caso de uso `RunDeliveryAnalysis` (endpoint HTTP);
+ *   - pelo LangGraph Studio (ver `src/studio/delivery-analysis.studio.ts`).
  */
-export function createDeliveryAnalysisRunner(
+export function createDeliveryAnalysisWorkflow(
   analyticsRepository: AnalyticsRepository = new PostgresAnalyticsRepository(),
-): DeliveryAnalysisRunner {
+): DeliveryAnalysisGraph {
   // 1. Cliente do modelo local. Lança AiServiceNotConfiguredError sem OLLAMA_MODEL.
   const model = createOllamaClient();
 
@@ -30,10 +35,14 @@ export function createDeliveryAnalysisRunner(
   const chain = createDeliveryAnalysisChain(model);
 
   // 3. Grafo LangGraph, recebendo as dependências por injeção.
-  const graph = createDeliveryAnalysisGraph({ analyticsRepository, chain });
+  return createDeliveryAnalysisGraph({ analyticsRepository, chain });
+}
 
-  // 4. Caso de uso que a camada HTTP vai chamar.
-  return new RunDeliveryAnalysis(graph);
+/** Monta o caso de uso que a camada HTTP chama (grafo + tradução do resultado). */
+export function createDeliveryAnalysisRunner(
+  analyticsRepository?: AnalyticsRepository,
+): DeliveryAnalysisRunner {
+  return new RunDeliveryAnalysis(createDeliveryAnalysisWorkflow(analyticsRepository));
 }
 
 /**
