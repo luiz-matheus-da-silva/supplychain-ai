@@ -1,22 +1,19 @@
 
 import path from 'node:path';
 
-import { env } from '../infrastructure/config/env.js';
-import { olistFiles } from '../infrastructure/dataset/olist/manifest/olist-files.js';
+import { resolveDatasetPath } from '../../infrastructure/dataset/olist/manifest/dataset-path.js';
+import { runCli } from '../shared/run-cli.js';
+import { olistFiles } from '../../infrastructure/dataset/olist/manifest/olist-files.js';
 
 import {
     loadKeys,
     validateForeignKey,
     validateUniqueKey,
     type IntegrityResult,
-} from '../infrastructure/dataset/olist/validators/validate-olist-integrity.js';
+} from '../../infrastructure/dataset/olist/validators/validate-olist-integrity.js';
 
 async function main(): Promise<void> {
-    const datasetPath = path.resolve(
-        process.cwd(),
-        '../../',
-        env.DATASET_PATH,
-    );
+    const datasetPath = resolveDatasetPath();
 
     const file = (name: keyof typeof olistFiles) =>
         path.join(datasetPath, olistFiles[name].fileName);
@@ -234,11 +231,4 @@ async function main(): Promise<void> {
     }
 }
 
-main().catch((error: unknown) => {
-    console.error(
-        '\nFalha na verificação de integridade:',
-        error,
-    );
-
-    process.exitCode = 1;
-});
+void runCli('Falha na verificação de integridade', main);

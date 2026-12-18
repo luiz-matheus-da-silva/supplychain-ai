@@ -1,9 +1,10 @@
 
 import path from 'node:path';
 
-import { env } from '../infrastructure/config/env.js';
-import { olistFiles } from '../infrastructure/dataset/olist/manifest/olist-files.js';
-import { readCsvRows } from '../infrastructure/dataset/olist/csv/read-csv-rows.js';
+import { resolveDatasetPath } from '../../infrastructure/dataset/olist/manifest/dataset-path.js';
+import { runCli } from '../shared/run-cli.js';
+import { olistFiles } from '../../infrastructure/dataset/olist/manifest/olist-files.js';
+import { readCsvRows } from '../../infrastructure/dataset/olist/csv/read-csv-rows.js';
 
 interface ReviewRecord {
   row: number;
@@ -12,11 +13,7 @@ interface ReviewRecord {
 }
 
 async function main(): Promise<void> {
-  const datasetPath = path.resolve(
-    process.cwd(),
-    '../../',
-    env.DATASET_PATH,
-  );
+  const datasetPath = resolveDatasetPath();
 
   const filePath = path.join(
     datasetPath,
@@ -127,7 +124,4 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error: unknown) => {
-  console.error('Erro ao investigar avaliações:', error);
-  process.exitCode = 1;
-});
+void runCli('Erro ao investigar avaliações', main);

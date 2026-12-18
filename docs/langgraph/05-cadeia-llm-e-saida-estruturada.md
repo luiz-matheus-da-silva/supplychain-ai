@@ -84,7 +84,7 @@ schema nem a revisão humana.
    [`delivery-analysis.prompt.ts`](../../apps/api/src/infrastructure/ai/prompts/delivery-analysis.prompt.ts)
    e identifique a variável `{metrics}`.
 2. Adicione `'critical'` ao `riskLevel` do schema. O que precisa mudar no prompt para ser coerente?
-3. Rode `npm run test:delivery-analysis --workspace apps/api` com o Ollama ativo
+3. Rode `npm run smoke:delivery-analysis --workspace apps/api` com o Ollama ativo
    e veja se a saída passa na validação.
 
 Anterior: [04 - Compilar e executar](04-compilar-e-executar.md). Próximo: [06 - Testes](06-testes.md).
