@@ -23,9 +23,7 @@ Arquivo:
 [`nodes/collect-delivery-metrics.node.ts`](../../apps/api/src/application/ai/delivery-analysis/nodes/collect-delivery-metrics.node.ts).
 
 ```ts
-export function createCollectDeliveryMetricsNode(
-  analyticsRepository: AnalyticsRepository,
-) {
+export function createCollectDeliveryMetricsNode(analyticsRepository: AnalyticsRepository) {
   return async function collectDeliveryMetrics(state: DeliveryAnalysisStateType) {
     const metrics = await analyticsRepository.getDeliveryMetrics(state.request);
 
