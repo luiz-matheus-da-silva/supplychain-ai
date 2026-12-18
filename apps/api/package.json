@@ -18,6 +18,7 @@
     "import:dataset": "tsx src/scripts/dataset/import-olist.ts",
     "validate:imported-counts": "tsx src/scripts/dataset/validate-imported-counts.ts",
     "validate:foreign-keys": "tsx src/scripts/dataset/validate-foreign-keys.ts",
+    "studio": "langgraphjs dev",
     "smoke:ollama": "tsx src/scripts/ai/smoke-ollama.ts",
     "smoke:delivery-analysis": "tsx src/scripts/ai/smoke-delivery-analysis.ts"
   },
@@ -41,6 +42,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@langchain/langgraph-cli": "^1.10.2",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",

@@ -40,12 +40,12 @@ presentation  ──►  application  ◄──  infrastructure
                     portas, grafos)    CSV, configuração)
 ```
 
-| Camada | Pasta (`apps/api/src`) | Responsabilidade |
-| --- | --- | --- |
-| Presentation | `presentation/` | Rotas HTTP, validação de query com Zod, mapeamento de DTOs |
-| Application | `application/` | Casos de uso, modelos, **portas** (interfaces) e fluxos de IA |
-| Infrastructure | `infrastructure/` | Implementações das portas: repositórios Postgres, clientes Ollama, importação do dataset |
-| Scripts | `scripts/` | Comandos de linha de comando (importação, validação, testes manuais) |
+| Camada         | Pasta (`apps/api/src`) | Responsabilidade                                                                         |
+| -------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
+| Presentation   | `presentation/`        | Rotas HTTP, validação de query com Zod, mapeamento de DTOs                               |
+| Application    | `application/`         | Casos de uso, modelos, **portas** (interfaces) e fluxos de IA                            |
+| Infrastructure | `infrastructure/`      | Implementações das portas: repositórios Postgres, clientes Ollama, importação do dataset |
+| Scripts        | `scripts/`             | Comandos de linha de comando (importação, validação, testes manuais)                     |
 
 ### Princípios SOLID aplicados
 
@@ -140,15 +140,15 @@ npm run dev:web
 
 Variáveis de ambiente principais (detalhes em `.env.example`):
 
-| Variável | Para que serve |
-| --- | --- |
-| `DATABASE_URL` | String de conexão com o PostgreSQL |
-| `API_PORT`, `API_HOST` | Endereço do servidor HTTP |
-| `CORS_ORIGIN` | Origem do frontend liberada no CORS |
-| `OLLAMA_BASE_URL` | URL do servidor Ollama |
-| `OLLAMA_MODEL` | Nome do modelo usado pelos grafos de IA |
-| `JWT_SECRET` | Segredo reservado para autenticação (mínimo 16 caracteres) |
-| `DATASET_PATH` | Pasta com os CSVs do dataset |
+| Variável               | Para que serve                                             |
+| ---------------------- | ---------------------------------------------------------- |
+| `DATABASE_URL`         | String de conexão com o PostgreSQL                         |
+| `API_PORT`, `API_HOST` | Endereço do servidor HTTP                                  |
+| `CORS_ORIGIN`          | Origem do frontend liberada no CORS                        |
+| `OLLAMA_BASE_URL`      | URL do servidor Ollama                                     |
+| `OLLAMA_MODEL`         | Nome do modelo usado pelos grafos de IA                    |
+| `JWT_SECRET`           | Segredo reservado para autenticação (mínimo 16 caracteres) |
+| `DATASET_PATH`         | Pasta com os CSVs do dataset                               |
 
 ---
 
@@ -156,26 +156,27 @@ Variáveis de ambiente principais (detalhes em `.env.example`):
 
 Scripts da raiz (`package.json`):
 
-| Comando | Ação |
-| --- | --- |
-| `npm run dev:api` | Sobe a API em modo de desenvolvimento |
-| `npm run dev:web` | Sobe o frontend |
-| `npm run build:api` | Compila a API |
-| `npm run typecheck` | Verifica tipos em todos os workspaces |
-| `npm run lint` | Executa o oxlint |
-| `npm run format` | Formata o código com Prettier |
-| `npm run db:generate` / `db:migrate` / `db:studio` | Migrations e painel do Drizzle |
+| Comando                                            | Ação                                  |
+| -------------------------------------------------- | ------------------------------------- |
+| `npm run dev:api`                                  | Sobe a API em modo de desenvolvimento |
+| `npm run dev:web`                                  | Sobe o frontend                       |
+| `npm run build:api`                                | Compila a API                         |
+| `npm run typecheck`                                | Verifica tipos em todos os workspaces |
+| `npm run lint`                                     | Executa o oxlint                      |
+| `npm run format`                                   | Formata o código com Prettier         |
+| `npm run db:generate` / `db:migrate` / `db:studio` | Migrations e painel do Drizzle        |
 
 Scripts da API (`apps/api/package.json`):
 
-| Comando | Ação |
-| --- | --- |
-| `npm test --workspace apps/api` | Executa os testes (Vitest) |
-| `npm run import:dataset` | Importa os CSVs do Olist |
-| `npm run validate:dataset` / `count:dataset` / `validate:records` | Validações do dataset |
-| `npm run validate:integrity` / `validate:foreign-keys` / `validate:imported-counts` | Validações de integridade no banco |
-| `npm run smoke:ollama` | Teste de fumaça: confirma que o Ollama responde |
-| `npm run smoke:delivery-analysis` | Executa a cadeia de análise real (Ollama) com métricas simuladas |
+| Comando                                                                             | Ação                                                             |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `npm test --workspace apps/api`                                                     | Executa os testes (Vitest)                                       |
+| `npm run import:dataset`                                                            | Importa os CSVs do Olist                                         |
+| `npm run validate:dataset` / `count:dataset` / `validate:records`                   | Validações do dataset                                            |
+| `npm run validate:integrity` / `validate:foreign-keys` / `validate:imported-counts` | Validações de integridade no banco                               |
+| `npm run smoke:ollama`                                                              | Teste de fumaça: confirma que o Ollama responde                  |
+| `npm run smoke:delivery-analysis`                                                   | Executa a cadeia de análise real (Ollama) com métricas simuladas |
+| `npm run studio`                                                                    | Sobe o servidor do LangGraph para visualizar o grafo no Studio   |
 
 Os scripts ficam agrupados por propósito em `apps/api/src/scripts/`:
 
@@ -189,15 +190,19 @@ Os scripts ficam agrupados por propósito em `apps/api/src/scripts/`:
 
 Base: `http://localhost:3000`. Todas as rotas de dados ficam sob `/api`.
 
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| GET | `/health` | Status do serviço |
-| GET | `/api/dashboard/summary?from=&to=` | Resumo: pedidos, receita, frete, ticket médio, atrasos e nota média |
-| GET | `/api/deliveries/metrics?from=&to=` | Métricas de entrega: entregues, no prazo, atrasados e taxa de atraso |
-| GET | `/api/orders?page=&limit=&search=&status=&from=&to=` | Lista paginada de pedidos |
-| GET | `/api/orders/:id` | Detalhes de um pedido (itens, pagamentos, avaliações) |
-| GET | `/api/products?page=&limit=&search=&category=` | Lista paginada de produtos |
-| GET | `/api/sellers?page=&limit=&search=&sellerId=&city=&state=&from=&to=` | Lista paginada de vendedores |
+| Método | Rota                                                                 | Descrição                                                                                                               |
+| ------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/health`                                                            | Status do serviço                                                                                                       |
+| GET    | `/api/dashboard/summary?from=&to=`                                   | Resumo: pedidos, receita, frete, ticket médio, atrasos e nota média                                                     |
+| GET    | `/api/deliveries/metrics?from=&to=`                                  | Métricas de entrega: entregues, no prazo, atrasados e taxa de atraso                                                    |
+| GET    | `/api/orders?page=&limit=&search=&status=&from=&to=`                 | Lista paginada de pedidos                                                                                               |
+| GET    | `/api/orders/:id`                                                    | Detalhes de um pedido (itens, pagamentos, avaliações)                                                                   |
+| GET    | `/api/products?page=&limit=&search=&category=`                       | Lista paginada de produtos                                                                                              |
+| GET    | `/api/sellers?page=&limit=&search=&sellerId=&city=&state=&from=&to=` | Lista paginada de vendedores                                                                                            |
+| POST   | `/api/ai/delivery-analysis`                                          | Executa o grafo de IA e devolve `{ metrics, analysis }`. Corpo opcional: `{ "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }` |
+
+O endpoint de IA depende do Ollama (`OLLAMA_MODEL`). Sem a configuração, responde `503 AI_NOT_CONFIGURED`
+e o restante da API continua funcionando. Detalhes em [`docs/langgraph/08-endpoint-http.md`](docs/langgraph/08-endpoint-http.md).
 
 Datas usam o formato `YYYY-MM-DD`. O parâmetro `to` é **inclusivo** no dia informado
 (a consulta usa internamente um limite final exclusivo).
@@ -219,8 +224,9 @@ START ─► collect_delivery_metrics ─► analyze_delivery_metrics ─► END
 - `application/ai/ports/`: contrato `DeliveryAnalysisChain` que o grafo usa.
 - `infrastructure/ai/`: prompt, cadeia LangChain e cliente Ollama.
 
-O grafo ainda **não é exposto por uma rota HTTP**. Hoje ele é executado pelo script
-`npm run smoke:delivery-analysis`. O passo a passo da construção está em
+O grafo é exposto por `POST /api/ai/delivery-analysis` e também pode ser executado
+pelo script `npm run smoke:delivery-analysis`. A montagem das dependências reais
+(PostgreSQL, Ollama, chain e grafo) fica em `apps/api/src/composition/`. Para ver os nós, as transições e o State no LangGraph Studio, use `npm run studio --workspace apps/api` ([guia](docs/langgraph/09-langgraph-studio.md)). O passo a passo da construção está em
 [`docs/langgraph/`](docs/langgraph/README.md) e o mapa dos arquivos em
 [`apps/api/src/application/ai/delivery-analysis/README.md`](apps/api/src/application/ai/delivery-analysis/README.md).
 
