@@ -10,6 +10,7 @@ import { createFakeAnalyticsRepository } from '../../../support/fakes/fake-analy
 import { createFakeDeliveryAnalysisChain } from '../../../support/fakes/fake-delivery-analysis-chain.js';
 import {
   deliveryAnalysis,
+  deliveryAnalysisMetrics,
   deliveryMetrics,
   deliveryRequest,
 } from '../../../support/fixtures/delivery-analysis.fixtures.js';
@@ -24,12 +25,12 @@ describe('RunDeliveryAnalysis', () => {
     const report = await new RunDeliveryAnalysis(graph).execute(deliveryRequest);
 
     // Campos de controle do State (status, error) não vazam para o chamador.
-    expect(report).toEqual({ metrics: deliveryMetrics, analysis: deliveryAnalysis });
+    expect(report).toEqual({ metrics: deliveryAnalysisMetrics, analysis: deliveryAnalysis });
   });
 
   it('usa um filtro vazio quando nenhum período é informado', async () => {
     const invoke = vi.fn().mockResolvedValue({
-      metrics: deliveryMetrics,
+      metrics: deliveryAnalysisMetrics,
       analysis: deliveryAnalysis,
     });
     const fakeGraph = { invoke } as unknown as DeliveryAnalysisGraph;

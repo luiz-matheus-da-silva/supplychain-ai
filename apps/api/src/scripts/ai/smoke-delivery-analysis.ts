@@ -1,5 +1,6 @@
 import { createOllamaClient } from '../../infrastructure/ai/ollama.client.js';
 import { createDeliveryAnalysisChain } from '../../infrastructure/ai/chains/delivery-analysis.chain.js';
+import { buildDeliveryAnalysisMetrics } from '../../application/ai/delivery-analysis/delivery-analysis.metrics.js';
 import { DeliveryAnalysisSchema } from '../../application/ai/delivery-analysis/delivery-analysis.schema.js';
 import { runCli } from '../shared/run-cli.js';
 
@@ -9,13 +10,14 @@ async function smokeDeliveryAnalysis(): Promise<void> {
 
   const chain = createDeliveryAnalysisChain(model);
 
-  // Métricas simuladas para validar o comportamento do modelo.
-  const metrics = {
+  // Métricas simuladas para validar o comportamento do modelo. Os percentuais
+  // derivados (onTimeDeliveryRate) são calculados em código, como no workflow real.
+  const metrics = buildDeliveryAnalysisMetrics({
     totalDeliveredOrders: 1000,
     onTimeDeliveredOrders: 780,
     lateDeliveredOrders: 220,
     lateDeliveryRate: 22,
-  };
+  });
 
   console.log('Iniciando análise de entregas...\n');
 
