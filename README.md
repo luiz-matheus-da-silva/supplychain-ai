@@ -248,4 +248,5 @@ pelo script `npm run smoke:delivery-analysis`. A montagem das dependências reai
 ## Documentação complementar
 
 - [`docs/langgraph/README.md`](docs/langgraph/README.md): tutorial didático de LangGraph e LangChain, com o grafo deste projeto como exemplo.
+- [`docs/especificacao/README.md`](docs/especificacao/README.md): especificação de requisitos (RF/RNF), regras de negócio, arquitetura, workflows de IA e checklist de entrega.
 - [`apps/web/README.md`](apps/web/README.md): decisões do frontend.
