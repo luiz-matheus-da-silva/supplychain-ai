@@ -1,0 +1,60 @@
+import { Annotation } from '@langchain/langgraph';
+
+import type {
+  AnalyticsDateFilter,
+  DeliveryMetrics,
+} from '../../analytics/models/analytics.types.js';
+
+import type { DeliveryAnalysis } from './delivery-analysis.schema.js';
+
+export type DeliveryAnalysisStatus =
+  | 'pending'
+  | 'collecting_metrics'
+  | 'metrics_collected'
+  | 'analyzing_metrics'
+  | 'completed'
+  | 'failed';
+
+/**
+ * O State é a "memória compartilhada" do grafo.
+ *
+ * Cada campo é um canal. Um nó lê o canal inteiro e devolve apenas
+ * os campos que quer alterar.
+ *
+ * - `Annotation<T>()` sem opções: o campo é obrigatório na entrada (`request`).
+ * - `default: () => null`: valor inicial quando o campo não foi informado.
+ * - `value: (_, next) => next`: reducer. Define como o novo valor substitui
+ *   o antigo. Aqui a substituição é direta; em outros casos poderia ser
+ *   uma soma ou uma concatenação de listas.
+ */
+export const DeliveryAnalysisState = Annotation.Root({
+  // Dados recebidos para executar a análise (o que o usuário pediu).
+  request: Annotation<AnalyticsDateFilter>(),
+
+  // Indicadores calculados pelo repositório (preenchido pelo nó de coleta).
+  metrics: Annotation<DeliveryMetrics | null>({
+    value: (_, next) => next,
+    default: () => null,
+  }),
+
+  // Resultado estruturado produzido pela IA (preenchido pelo nó de análise).
+  analysis: Annotation<DeliveryAnalysis | null>({
+    value: (_, next) => next,
+    default: () => null,
+  }),
+
+  // Em qual etapa do workflow estamos.
+  status: Annotation<DeliveryAnalysisStatus>({
+    value: (_, next) => next,
+    default: () => 'pending',
+  }),
+
+  // Mensagem de erro, caso alguma etapa falhe.
+  error: Annotation<string | null>({
+    value: (_, next) => next,
+    default: () => null,
+  }),
+});
+
+// Tipo derivado do próprio State: usamos nos nós para tipar `state`.
+export type DeliveryAnalysisStateType = typeof DeliveryAnalysisState.State;
