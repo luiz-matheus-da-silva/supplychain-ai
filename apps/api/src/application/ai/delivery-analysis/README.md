@@ -49,7 +49,7 @@ const result = await graph.invoke({
 result.analysis; // DeliveryAnalysis | null
 ```
 
-Execução real com o Ollama: `npm run test:delivery-analysis --workspace apps/api`.
+Execução real com o Ollama: `npm run smoke:delivery-analysis --workspace apps/api`.
 Testes: `npm test --workspace apps/api`.
 
 ## Como adicionar um nó

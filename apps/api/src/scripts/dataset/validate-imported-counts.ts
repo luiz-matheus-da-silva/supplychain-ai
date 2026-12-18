@@ -1,5 +1,6 @@
 
-import { pool } from '../infrastructure/database/connection.js';
+import { pool } from '../../infrastructure/database/connection.js';
+import { runCli } from '../shared/run-cli.js';
 
 interface TableCheck {
   table: string;
@@ -54,11 +55,4 @@ async function validateImportedCounts(): Promise<void> {
   }
 }
 
-validateImportedCounts()
-  .catch((error: unknown) => {
-    console.error('Erro durante a validação:', error);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await pool.end();
-  });
+void runCli('Erro durante a validação de contagens', validateImportedCounts);
