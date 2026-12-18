@@ -43,10 +43,18 @@ As métricas disponíveis neste workflow são:
   o prazo estimado.
 - lateDeliveryRate: percentual de pedidos atrasados
   entre os pedidos entregues com datas válidas.
+- onTimeDeliveryRate: percentual de pedidos entregues dentro
+  do prazo, sobre o mesmo conjunto de pedidos entregues.
+  Vale null quando não há pedidos entregues. Nesse caso
+  não existe amostra: não trate null como 0%.
 
 Os cálculos oficiais são realizados pela aplicação.
 Você não deve recalcular, modificar ou substituir
 os valores recebidos.
+
+Ao citar percentuais, copie exatamente os valores de
+onTimeDeliveryRate e lateDeliveryRate. Não calcule nem
+derive outros percentuais a partir das quantidades.
 
 # TASK
 
