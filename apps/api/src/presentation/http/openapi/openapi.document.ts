@@ -1,0 +1,312 @@
+import { z, type ZodType } from 'zod';
+
+import { analyticsQuerySchema } from '../schemas/analytics-query.schema.js';
+import { deliveryAnalysisBodySchema } from '../schemas/delivery-analysis-body.schema.js';
+import { orderParamsSchema, ordersQuerySchema } from '../schemas/orders-query.schema.js';
+import { productsQuerySchema } from '../schemas/products-query.schema.js';
+import { sellersQuerySchema } from '../schemas/sellers-query.schema.js';
+
+/**
+ * Documento OpenAPI 3.0 da API.
+ *
+ * Os PARÂMETROS e o CORPO são gerados a partir dos mesmos schemas Zod que validam as
+ * requisições, então documentação e validação não podem divergir. Só as RESPOSTAS são
+ * descritas à mão, em `components.schemas` abaixo.
+ *
+ * Um teste (openapi.test.ts) garante que toda rota registrada na API aparece aqui.
+ */
+
+type JsonSchema = Record<string, unknown>;
+
+/** Converte um schema Zod em JSON Schema, removendo ruído que o Swagger UI não precisa. */
+function toJsonSchema(schema: ZodType): JsonSchema {
+  const { $schema: _ignored, ...jsonSchema } = z.toJSONSchema(schema, {
+    io: 'input',
+    unrepresentable: 'any',
+  }) as JsonSchema;
+
+  return jsonSchema;
+}
+
+/** Transforma as propriedades de um schema de query em `parameters` do OpenAPI. */
+function queryParameters(schema: ZodType) {
+  const jsonSchema = toJsonSchema(schema);
+  const properties = (jsonSchema.properties ?? {}) as Record<string, JsonSchema>;
+  const required = new Set((jsonSchema.required ?? []) as string[]);
+
+  return Object.entries(properties).map(([name, propertySchema]) => {
+    // Zod usa o maior inteiro seguro como "sem limite"; isso só atrapalha a leitura.
+    const { maximum, ...rest } = propertySchema;
+    const cleaned = typeof maximum === 'number' && maximum > 1_000_000_000 ? rest : propertySchema;
+
+    return { name, in: 'query', required: required.has(name), schema: cleaned };
+  });
+}
+
+const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
+
+const jsonResponse = (description: string, schema: JsonSchema) => ({
+  description,
+  content: { 'application/json': { schema } },
+});
+
+const errorResponse = (description: string) => jsonResponse(description, ref('ApiError'));
+
+const number = { type: 'number' };
+const nullableNumber = { type: 'number', nullable: true };
+const nullableString = { type: 'string', nullable: true };
+const nullableDate = { type: 'string', format: 'date-time', nullable: true };
+
+/** Monta um schema de objeto onde todas as propriedades listadas são obrigatórias. */
+const object = (properties: Record<string, JsonSchema>): JsonSchema => ({
+  type: 'object',
+  required: Object.keys(properties),
+  properties,
+});
+
+const paginated = (itemSchema: string): JsonSchema =>
+  object({
+    data: { type: 'array', items: ref(itemSchema) },
+    pagination: ref('Pagination'),
+  });
+
+export const openApiDocument = {
+  openapi: '3.0.3',
+  info: {
+    title: 'SupplyChain AI API',
+    version: '1.0.0',
+    description:
+      'Consulta de dados históricos do dataset Olist, métricas determinísticas de entrega e ' +
+      'análises assistidas por IA. Todos os dados são históricos (2016-2018).',
+  },
+  tags: [
+    {
+      name: 'Analytics',
+      description: 'Indicadores calculados no banco (fonte oficial dos números).',
+    },
+    { name: 'Orders', description: 'Pedidos.' },
+    { name: 'Products', description: 'Produtos e categorias.' },
+    { name: 'Sellers', description: 'Vendedores e seus indicadores.' },
+    { name: 'AI', description: 'Análises interpretadas por IA a partir das métricas oficiais.' },
+    { name: 'System', description: 'Infraestrutura.' },
+  ],
+  paths: {
+    '/health': {
+      get: {
+        tags: ['System'],
+        summary: 'Verifica se a API está de pé',
+        responses: {
+          200: jsonResponse(
+            'API saudável.',
+            object({ status: { type: 'string' }, service: { type: 'string' } }),
+          ),
+        },
+      },
+    },
+    '/api/dashboard/summary': {
+      get: {
+        tags: ['Analytics'],
+        summary: 'Resumo do dashboard no período',
+        description:
+          'Pedidos, receita de itens, frete, atrasos e nota média. Período por data de compra.',
+        parameters: queryParameters(analyticsQuerySchema),
+        responses: {
+          200: jsonResponse('Resumo do período.', ref('DashboardSummary')),
+          400: errorResponse('Parâmetros inválidos.'),
+        },
+      },
+    },
+    '/api/deliveries/metrics': {
+      get: {
+        tags: ['Analytics'],
+        summary: 'Métricas de entrega no período',
+        description:
+          'Considera só pedidos entregues com data real e estimada. `averageDeliveryDays` é null ' +
+          'quando não há dados (e não zero).',
+        parameters: queryParameters(analyticsQuerySchema),
+        responses: {
+          200: jsonResponse('Métricas de entrega.', ref('DeliveryMetrics')),
+          400: errorResponse('Parâmetros inválidos.'),
+        },
+      },
+    },
+    '/api/orders': {
+      get: {
+        tags: ['Orders'],
+        summary: 'Lista pedidos (paginada)',
+        parameters: queryParameters(ordersQuerySchema),
+        responses: {
+          200: jsonResponse('Página de pedidos.', paginated('OrderListItem')),
+          400: errorResponse('Parâmetros inválidos.'),
+        },
+      },
+    },
+    '/api/orders/{id}': {
+      get: {
+        tags: ['Orders'],
+        summary: 'Detalha um pedido',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: toJsonSchema(orderParamsSchema.shape.id),
+          },
+        ],
+        responses: {
+          200: jsonResponse(
+            'Pedido com itens, pagamentos e avaliações.',
+            object({ data: ref('OrderDetail') }),
+          ),
+          400: errorResponse('Identificador inválido.'),
+          404: errorResponse('Pedido não encontrado.'),
+        },
+      },
+    },
+    '/api/products': {
+      get: {
+        tags: ['Products'],
+        summary: 'Lista produtos (paginada)',
+        parameters: queryParameters(productsQuerySchema),
+        responses: {
+          200: jsonResponse('Página de produtos.', paginated('ProductListItem')),
+          400: errorResponse('Parâmetros inválidos.'),
+        },
+      },
+    },
+    '/api/sellers': {
+      get: {
+        tags: ['Sellers'],
+        summary: 'Lista vendedores com indicadores (paginada)',
+        description:
+          'A resposta traz `metadata` com a definição de cada métrica e as limitações de ' +
+          'interpretação (ex.: avaliações pertencem ao pedido, não ao vendedor).',
+        parameters: queryParameters(sellersQuerySchema),
+        responses: {
+          200: jsonResponse('Página de vendedores.', {
+            ...paginated('SellerListItem'),
+            properties: {
+              ...(paginated('SellerListItem').properties as Record<string, JsonSchema>),
+              metadata: { type: 'object', additionalProperties: true },
+            },
+          }),
+          400: errorResponse('Parâmetros inválidos.'),
+        },
+      },
+    },
+    '/api/ai/delivery-analysis': {
+      post: {
+        tags: ['AI'],
+        summary: 'Executa a análise de entregas com IA',
+        description:
+          'Consulta as métricas oficiais, calcula percentuais em código e pede ao modelo uma ' +
+          'interpretação estruturada. Pode levar dezenas de segundos.',
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: toJsonSchema(deliveryAnalysisBodySchema) } },
+        },
+        responses: {
+          200: jsonResponse('Métricas e análise.', ref('DeliveryAnalysisReport')),
+          400: errorResponse('Corpo inválido.'),
+          503: errorResponse('Modelo de IA não configurado.'),
+        },
+      },
+    },
+  },
+  components: {
+    schemas: {
+      ApiError: object({
+        error: {
+          type: 'object',
+          required: ['code', 'message', 'requestId'],
+          properties: {
+            code: { type: 'string', example: 'INVALID_QUERY' },
+            message: { type: 'string' },
+            details: { description: 'Campos inválidos, quando aplicável.' },
+            requestId: { type: 'string', description: 'Mesmo valor do cabeçalho x-request-id.' },
+          },
+        },
+      }),
+      Pagination: object({
+        page: { type: 'integer' },
+        limit: { type: 'integer' },
+        totalItems: { type: 'integer' },
+        totalPages: { type: 'integer' },
+      }),
+      DashboardSummary: object({
+        totalOrders: number,
+        totalItemRevenue: number,
+        totalFreight: number,
+        averageOrderValue: number,
+        lateDeliveredOrders: number,
+        lateDeliveryRate: number,
+        averageReviewScore: nullableNumber,
+      }),
+      DeliveryMetrics: object({
+        totalDeliveredOrders: number,
+        onTimeDeliveredOrders: number,
+        lateDeliveredOrders: number,
+        lateDeliveryRate: number,
+        averageDeliveryDays: nullableNumber,
+      }),
+      OrderListItem: object({
+        orderId: { type: 'string' },
+        customerId: { type: 'string' },
+        status: { type: 'string' },
+        purchaseTimestamp: nullableDate,
+        deliveredCustomerAt: nullableDate,
+        estimatedDeliveryAt: nullableDate,
+        itemCount: number,
+        totalItemValue: number,
+        totalFreight: number,
+      }),
+      OrderDetail: {
+        type: 'object',
+        additionalProperties: true,
+        description: 'Cabeçalho do pedido mais `items`, `payments` e `reviews`.',
+      },
+      ProductListItem: object({
+        productId: { type: 'string' },
+        categoryName: nullableString,
+        categoryNameEnglish: nullableString,
+        nameLength: nullableNumber,
+        descriptionLength: nullableNumber,
+        photosQuantity: nullableNumber,
+        weightG: nullableNumber,
+        lengthCm: nullableNumber,
+        heightCm: nullableNumber,
+        widthCm: nullableNumber,
+      }),
+      SellerListItem: object({
+        sellerId: { type: 'string' },
+        zipCodePrefix: nullableString,
+        city: nullableString,
+        state: nullableString,
+        totalOrders: number,
+        totalItems: number,
+        totalItemRevenue: number,
+        totalFreight: number,
+        eligibleDeliveredOrders: number,
+        lateDeliveredOrders: number,
+        lateDeliveryRate: nullableNumber,
+        averageReviewScore: nullableNumber,
+        reviewCount: number,
+      }),
+      DeliveryAnalysisReport: object({
+        metrics: object({
+          totalDeliveredOrders: number,
+          onTimeDeliveredOrders: number,
+          lateDeliveredOrders: number,
+          lateDeliveryRate: number,
+          averageDeliveryDays: nullableNumber,
+          onTimeDeliveryRate: nullableNumber,
+        }),
+        analysis: {
+          type: 'object',
+          additionalProperties: true,
+          description: 'summary, riskLevel (low|moderate|high), findings[] e recommendations[].',
+        },
+      }),
+    },
+  },
+};

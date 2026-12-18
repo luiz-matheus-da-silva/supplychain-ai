@@ -1,97 +1,54 @@
-
 import type { FastifyPluginAsync } from 'fastify';
 
+import type { OrderFilters } from '../../../application/orders/models/order.types.js';
 import type { OrdersRepository } from '../../../application/orders/ports/orders.repository.js';
 
 import { ListOrders } from '../../../application/orders/use-cases/list-orders.js';
 import { GetOrderDetails } from '../../../application/orders/use-cases/get-order-details.js';
 
-import {
-  orderParamsSchema,
-  ordersQuerySchema,
-} from '../schemas/orders-query.schema.js';
+import { NotFoundError } from '../errors/http-errors.js';
+import { toAnalyticsDateFilter } from '../mappers/analytics-filter.mapper.js';
+import { orderParamsSchema, ordersQuerySchema } from '../schemas/orders-query.schema.js';
+import { parseRequest } from '../validation/parse-request.js';
 
-export function createOrdersRoutes(
-  repository: OrdersRepository,
-): FastifyPluginAsync {
+export function createOrdersRoutes(repository: OrdersRepository): FastifyPluginAsync {
   const listOrders = new ListOrders(repository);
   const getOrderDetails = new GetOrderDetails(repository);
 
   return async (app) => {
-    app.get('/orders', async (request, reply) => {
-      const validation = ordersQuerySchema.safeParse(request.query);
+    app.get('/orders', async (request) => {
+      const query = parseRequest(ordersQuerySchema, request.query, {
+        code: 'INVALID_QUERY',
+        message: 'Parâmetros de consulta inválidos.',
+      });
 
-      if (!validation.success) {
-        return reply.status(400).send({
-          error: {
-            code: 'INVALID_QUERY',
-            message: 'Parâmetros de consulta inválidos.',
-            details: validation.error.flatten().fieldErrors,
-          },
-        });
-      }
-
-      const query = validation.data;
-
-      const from = query.from
-        ? new Date(`${query.from}T00:00:00.000Z`)
-        : undefined;
-
-      // O limite final é exclusivo e inclui todo o dia informado em "to".
-      const to = query.to
-        ? new Date(`${query.to}T00:00:00.000Z`)
-        : undefined;
-
-      if (to) {
-        to.setUTCDate(to.getUTCDate() + 1);
-      }
-
-      const result = await listOrders.execute({
+      // Só repassamos os campos informados (o tipo não aceita `undefined` explícito).
+      const filters: OrderFilters = {
         page: query.page,
         limit: query.limit,
-        ...(query.search !== undefined && {
-          search: query.search,
-        }),
-        ...(query.status !== undefined && {
-          status: query.status,
-        }),
-        ...(from !== undefined && {
-          from,
-        }),
-        ...(to !== undefined && {
-          to,
-        }),
-      });
+        ...toAnalyticsDateFilter(query),
+        ...(query.search !== undefined && { search: query.search }),
+        ...(query.status !== undefined && { status: query.status }),
+        ...(query.sortBy !== undefined && { sortBy: query.sortBy }),
+        ...(query.sortOrder !== undefined && { sortOrder: query.sortOrder }),
+      };
 
-      return reply.status(200).send(result);
+      return listOrders.execute(filters);
     });
 
-    app.get('/orders/:id', async (request, reply) => {
-      const validation = orderParamsSchema.safeParse(request.params);
+    app.get('/orders/:id', async (request) => {
+      const params = parseRequest(orderParamsSchema, request.params, {
+        code: 'INVALID_ORDER_ID',
+        message: 'O identificador do pedido é inválido.',
+      });
 
-      if (!validation.success) {
-        return reply.status(400).send({
-          error: {
-            code: 'INVALID_ORDER_ID',
-            message: 'O identificador do pedido é inválido.',
-          },
-        });
-      }
-
-      const order = await getOrderDetails.execute(validation.data.id);
+      const order = await getOrderDetails.execute(params.id);
 
       if (!order) {
-        return reply.status(404).send({
-          error: {
-            code: 'ORDER_NOT_FOUND',
-            message: 'Pedido não encontrado.',
-          },
-        });
+        throw new NotFoundError('ORDER_NOT_FOUND', 'Pedido não encontrado.');
       }
 
-      return reply.status(200).send({
-        data: order,
-      });
+      return { data: order };
     });
   };
 }
