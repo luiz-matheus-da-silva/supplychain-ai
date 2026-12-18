@@ -9,7 +9,7 @@
     "dev": "tsx watch src/main.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tests/tsconfig.json",
     "validate:dataset": "tsx src/scripts/dataset/validate-olist-dataset.ts",
     "count:dataset": "tsx src/scripts/dataset/count-olist-records.ts",
     "validate:records": "tsx src/scripts/dataset/validate-all-records.ts",
@@ -25,6 +25,9 @@
   "author": "",
   "license": "ISC",
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
     "@langchain/core": "^1.5.6",

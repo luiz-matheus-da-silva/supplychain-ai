@@ -1,4 +1,3 @@
-
 import { pool } from '../../infrastructure/database/connection.js';
 import { runCli } from '../shared/run-cli.js';
 
@@ -40,8 +39,8 @@ async function validateImportedCounts(): Promise<void> {
 
     console.log(
       `${valid ? '[OK]' : '[ERRO]'} ${check.table.padEnd(22)} ` +
-      `Esperado: ${check.expected.toLocaleString('pt-BR').padStart(10)} | ` +
-      `Encontrado: ${actual.toLocaleString('pt-BR')}`,
+        `Esperado: ${check.expected.toLocaleString('pt-BR').padStart(10)} | ` +
+        `Encontrado: ${actual.toLocaleString('pt-BR')}`,
     );
   }
 

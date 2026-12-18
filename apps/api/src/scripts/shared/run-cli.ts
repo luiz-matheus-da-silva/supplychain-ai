@@ -10,10 +10,7 @@ import { pool } from '../../infrastructure/database/connection.js';
  *
  * Os scripts ficam só com a lógica própria; o "encanamento" fica aqui.
  */
-export async function runCli(
-  errorLabel: string,
-  main: () => Promise<void>,
-): Promise<void> {
+export async function runCli(errorLabel: string, main: () => Promise<void>): Promise<void> {
   try {
     await main();
   } catch (error: unknown) {

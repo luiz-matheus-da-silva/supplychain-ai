@@ -1,0 +1,36 @@
+import type { DeliveryMetrics } from '#src/application/analytics/models/analytics.types.js';
+import type { DeliveryAnalysis } from '#src/application/ai/delivery-analysis/delivery-analysis.schema.js';
+
+// Dados de exemplo compartilhados pelos testes de análise de entregas.
+// Ficam em um lugar só para que mudanças no contrato apareçam em um único ponto.
+
+export const deliveryRequest = {
+  from: new Date('2026-01-01'),
+  to: new Date('2026-12-01'),
+};
+
+export const deliveryMetrics: DeliveryMetrics = {
+  totalDeliveredOrders: 100,
+  onTimeDeliveredOrders: 80,
+  lateDeliveredOrders: 20,
+  lateDeliveryRate: 20,
+};
+
+export const deliveryAnalysis: DeliveryAnalysis = {
+  summary: 'Resumo de teste.',
+  riskLevel: 'moderate',
+  findings: [
+    {
+      title: 'Atrasos moderados',
+      description: 'Uma parcela dos pedidos foi entregue após o prazo.',
+      evidence: '20 pedidos atrasados de 100 entregues.',
+    },
+  ],
+  recommendations: [
+    {
+      priority: 'medium',
+      action: 'Investigar os pedidos atrasados.',
+      rationale: 'A taxa de atraso é de 20%.',
+    },
+  ],
+};

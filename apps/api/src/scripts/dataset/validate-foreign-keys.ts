@@ -1,4 +1,3 @@
-
 import { pool } from '../../infrastructure/database/connection.js';
 import { runCli } from '../shared/run-cli.js';
 
@@ -80,7 +79,7 @@ async function validateForeignKeys(): Promise<void> {
 
     console.log(
       `${valid ? '[OK]' : '[ERRO]'} ${check.name.padEnd(30)} ` +
-      `Registros órfãos: ${orphanRecords}`,
+        `Registros órfãos: ${orphanRecords}`,
     );
   }
 
