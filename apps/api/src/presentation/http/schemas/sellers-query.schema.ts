@@ -1,50 +1,31 @@
 import { z } from 'zod';
 
-const dateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use o formato YYYY-MM-DD')
-  .refine((value) => {
-    const date = new Date(`${value}T00:00:00.000Z`);
+import { SELLER_SORT_FIELDS } from '../../../application/sellers/models/seller.types.js';
 
-    return (
-      !Number.isNaN(date.getTime()) &&
-      date.toISOString().slice(0, 10) === value
-    );
-  }, 'Data inválida');
+import {
+  dateRangeShape,
+  hasValidDateRange,
+  INVALID_DATE_RANGE_ISSUE,
+  paginationShape,
+  sortOrderSchema,
+} from './common.schema.js';
 
 export const sellersQuerySchema = z
   .object({
-    page: z.coerce.number().int().min(1).default(1),
-
-    limit: z.coerce.number().int().min(1).max(100).default(20),
-
+    ...paginationShape,
+    ...dateRangeShape,
     search: z.string().trim().min(1).max(100).optional(),
-
     sellerId: z.string().trim().min(1).max(50).optional(),
-
     city: z.string().trim().min(1).max(100).optional(),
-
     state: z
       .string()
       .trim()
       .length(2)
       .transform((value) => value.toUpperCase())
       .optional(),
-
-    from: dateSchema.optional(),
-
-    to: dateSchema.optional(),
+    sortBy: z.enum(SELLER_SORT_FIELDS).optional(),
+    sortOrder: sortOrderSchema.optional(),
   })
-  .superRefine((filters, context) => {
-    if (filters.from && filters.to && filters.from > filters.to) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'A data inicial não pode ser posterior à data final.',
-        path: ['from'],
-      });
-    }
-  });
+  .refine(hasValidDateRange, INVALID_DATE_RANGE_ISSUE);
 
-export type SellersQueryInput = z.infer<
-  typeof sellersQuerySchema
->;
+export type SellersQueryInput = z.infer<typeof sellersQuerySchema>;

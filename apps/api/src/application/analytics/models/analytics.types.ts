@@ -18,9 +18,15 @@ export interface AnalyticsDateFilter {
   }
   
   export interface DeliveryMetrics {
-    totalDeliveredOrders: number;
-    onTimeDeliveredOrders: number;
-    lateDeliveredOrders: number;
-    lateDeliveryRate: number;
-  }
+  totalDeliveredOrders: number;
+  onTimeDeliveredOrders: number;
+  lateDeliveredOrders: number;
+  lateDeliveryRate: number;
+  /**
+   * Tempo médio, em dias, entre a compra e a entrega ao cliente.
+   * Considera só pedidos entregues com datas coerentes (entrega depois da compra).
+   * É null quando não há nenhum pedido nessas condições (ausência de dado, não zero).
+   */
+  averageDeliveryDays: number | null;
+}
   

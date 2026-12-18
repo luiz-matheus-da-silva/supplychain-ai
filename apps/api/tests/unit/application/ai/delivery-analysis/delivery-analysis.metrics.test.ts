@@ -72,6 +72,7 @@ describe('buildDeliveryAnalysisMetrics', () => {
       onTimeDeliveredOrders: 36_224,
       lateDeliveredOrders: 4_009,
       lateDeliveryRate: 9.96,
+      averageDeliveryDays: 12.1,
     });
 
     expect((metrics.onTimeDeliveryRate ?? 0) + metrics.lateDeliveryRate).toBeCloseTo(100, 2);

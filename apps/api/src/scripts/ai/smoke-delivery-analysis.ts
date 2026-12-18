@@ -17,6 +17,7 @@ async function smokeDeliveryAnalysis(): Promise<void> {
     onTimeDeliveredOrders: 780,
     lateDeliveredOrders: 220,
     lateDeliveryRate: 22,
+    averageDeliveryDays: 12.4,
   });
 
   console.log('Iniciando análise de entregas...\n');

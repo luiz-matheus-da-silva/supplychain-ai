@@ -24,6 +24,7 @@ interface DeliveryMetricsRow {
     onTimeDeliveredOrders: number;
     lateDeliveredOrders: number;
     lateDeliveryRate: number;
+    averageDeliveryDays: number | null;
 }
 
 interface SqlFilter {
@@ -223,7 +224,25 @@ export class PostgresAnalyticsRepository
             0
           ),
           2
-        )::float8 AS "lateDeliveryRate"
+        )::float8 AS "lateDeliveryRate",
+
+        -- Tempo de entrega: compra -> entrega ao cliente, em dias (86400 s = 1 dia).
+        -- Pedidos entregues ANTES da compra são dado inconsistente e ficam de fora.
+        ROUND(
+          (
+            AVG(
+              EXTRACT(
+                EPOCH FROM (
+                  o.order_delivered_customer_date - o.order_purchase_timestamp
+                )
+              ) / 86400
+            ) FILTER (
+              WHERE o.order_purchase_timestamp IS NOT NULL
+                AND o.order_delivered_customer_date >= o.order_purchase_timestamp
+            )
+          )::numeric,
+          2
+        )::float8 AS "averageDeliveryDays"
 
       FROM orders o
 
@@ -242,6 +261,7 @@ export class PostgresAnalyticsRepository
             onTimeDeliveredOrders: 0,
             lateDeliveredOrders: 0,
             lateDeliveryRate: 0,
+            averageDeliveryDays: null,
         };
     }
 }

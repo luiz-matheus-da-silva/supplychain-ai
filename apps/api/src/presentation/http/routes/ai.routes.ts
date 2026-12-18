@@ -3,8 +3,10 @@ import type { FastifyPluginAsync } from 'fastify';
 import { AiServiceNotConfiguredError } from '../../../application/ai/errors.js';
 import type { DeliveryAnalysisRunner } from '../../../application/ai/use-cases/run-delivery-analysis.js';
 
+import { ServiceUnavailableError } from '../errors/http-errors.js';
 import { toAnalyticsDateFilter } from '../mappers/analytics-filter.mapper.js';
 import { deliveryAnalysisBodySchema } from '../schemas/delivery-analysis-body.schema.js';
+import { parseRequest } from '../validation/parse-request.js';
 
 /**
  * Rotas de IA.
@@ -17,39 +19,22 @@ export function createAiRoutes(
   getDeliveryAnalysisRunner: () => DeliveryAnalysisRunner,
 ): FastifyPluginAsync {
   return async (app) => {
-    app.post('/ai/delivery-analysis', async (request, reply) => {
+    app.post('/ai/delivery-analysis', async (request) => {
       // 1. Valida o corpo. Corpo ausente equivale a "sem filtro de período".
-      const parsed = deliveryAnalysisBodySchema.safeParse(request.body ?? {});
-
-      if (!parsed.success) {
-        return reply.status(400).send({
-          error: {
-            code: 'INVALID_BODY',
-            message: 'O corpo da requisição é inválido.',
-            details: parsed.error.issues,
-          },
-        });
-      }
-
-      // 2. Converte o DTO HTTP (strings) para o filtro da aplicação (Date).
-      const filters = toAnalyticsDateFilter(parsed.data);
+      const body = parseRequest(deliveryAnalysisBodySchema, request.body ?? {}, {
+        code: 'INVALID_BODY',
+        message: 'O corpo da requisição é inválido.',
+      });
 
       try {
-        // 3. Executa o workflow: consulta o banco e pede a análise ao modelo.
-        const report = await getDeliveryAnalysisRunner().execute(filters);
-
-        return reply.status(200).send(report);
+        // 2. Converte o DTO HTTP (strings) para o filtro da aplicação (Date) e executa
+        //    o workflow: consulta o banco e pede a análise ao modelo.
+        return await getDeliveryAnalysisRunner().execute(toAnalyticsDateFilter(body));
       } catch (error) {
-        // IA sem configuração é um problema de disponibilidade do serviço (503),
-        // não um bug do servidor (500). Qualquer outro erro segue para o
-        // tratador padrão do Fastify, que registra no log e responde 500.
+        // IA sem configuração é um problema de disponibilidade (503), não um bug (500).
+        // Qualquer outro erro segue para o error handler central, que registra e responde 500.
         if (error instanceof AiServiceNotConfiguredError) {
-          return reply.status(503).send({
-            error: {
-              code: 'AI_NOT_CONFIGURED',
-              message: error.message,
-            },
-          });
+          throw new ServiceUnavailableError('AI_NOT_CONFIGURED', error.message);
         }
 
         throw error;

@@ -1,13 +1,27 @@
+import type { PaginationMeta, SortOrder } from '../../shared/pagination.js';
+
+/** Campos pelos quais a listagem de vendedores pode ser ordenada. */
+export const SELLER_SORT_FIELDS = [
+  'sellerId',
+  'totalOrders',
+  'totalItemRevenue',
+  'lateDeliveryRate',
+  'averageReviewScore',
+] as const;
+export type SellerSortField = (typeof SELLER_SORT_FIELDS)[number];
+
 export interface SellerFilters {
-    page: number;
-    limit: number;
-    search?: string;
-    sellerId?: string;
-    city?: string;
-    state?: string;
-    from?: Date;
-    to?: Date;
-  }
+  page: number;
+  limit: number;
+  search?: string;
+  sellerId?: string;
+  city?: string;
+  state?: string;
+  from?: Date;
+  to?: Date;
+  sortBy?: SellerSortField;
+  sortOrder?: SortOrder;
+}
   
   export interface SellerListItem {
     sellerId: string;
@@ -32,12 +46,7 @@ export interface SellerFilters {
   export interface PaginatedSellers {
     data: SellerListItem[];
   
-    pagination: {
-      page: number;
-      limit: number;
-      totalItems: number;
-      totalPages: number;
-    };
+    pagination: PaginationMeta;
   }
   
   export interface SellerMetricsMetadata {
