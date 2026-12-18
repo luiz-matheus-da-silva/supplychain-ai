@@ -2,6 +2,7 @@ import { Annotation } from '@langchain/langgraph';
 
 import type { AnalyticsDateFilter } from '../../analytics/models/analytics.types.js';
 
+import type { DataSufficiencyResult } from './rules/data-sufficiency.js';
 import type { DeliveryAnalysisMetrics } from './rules/delivery-analysis.metrics.js';
 import type { DeliveryAnalysis } from './schemas/delivery-analysis.schema.js';
 
@@ -10,6 +11,8 @@ export type DeliveryAnalysisStatus =
   | 'collecting_metrics'
   | 'metrics_collected'
   | 'analyzing_metrics'
+  // Final do caminho sem IA: a amostra era insuficiente e o modelo não foi chamado.
+  | 'insufficient_data'
   | 'completed'
   | 'failed';
 
@@ -28,6 +31,13 @@ export type DeliveryAnalysisStatus =
 export const DeliveryAnalysisState = Annotation.Root({
   // Dados recebidos para executar a análise (o que o usuário pediu).
   request: Annotation<AnalyticsDateFilter>(),
+
+  // Veredito sobre a amostra (preenchido pelo nó de verificação de suficiência).
+  // Decide se o grafo chama a IA ou termina antes.
+  sufficiency: Annotation<DataSufficiencyResult | null>({
+    value: (_, next) => next,
+    default: () => null,
+  }),
 
   // Indicadores do repositório + percentuais derivados calculados em código
   // (preenchido pelo nó de coleta).

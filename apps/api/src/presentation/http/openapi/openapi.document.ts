@@ -206,7 +206,10 @@ export const openApiDocument = {
           content: { 'application/json': { schema: toJsonSchema(deliveryAnalysisBodySchema) } },
         },
         responses: {
-          200: jsonResponse('Métricas e análise.', ref('DeliveryAnalysisReport')),
+          200: jsonResponse(
+            'Métricas, suficiência da amostra e análise (nula se a amostra for insuficiente).',
+            ref('DeliveryAnalysisReport'),
+          ),
           400: errorResponse('Corpo inválido.'),
           503: errorResponse('Modelo de IA não configurado.'),
         },
@@ -301,10 +304,18 @@ export const openApiDocument = {
           averageDeliveryDays: nullableNumber,
           onTimeDeliveryRate: nullableNumber,
         }),
+        sufficiency: object({
+          status: { type: 'string', enum: ['sufficient', 'limited', 'insufficient'] },
+          isSufficient: { type: 'boolean' },
+          reasons: { type: 'array', items: { type: 'string' } },
+        }),
         analysis: {
           type: 'object',
+          nullable: true,
           additionalProperties: true,
-          description: 'summary, riskLevel (low|moderate|high), findings[] e recommendations[].',
+          description:
+            'summary, riskLevel (low|moderate|high), findings[] e recommendations[]. ' +
+            'É null quando sufficiency.status é insufficient (a IA não é chamada).',
         },
       }),
     },

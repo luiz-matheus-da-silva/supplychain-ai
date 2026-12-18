@@ -9,7 +9,17 @@ import {
   deliveryAnalysisMetrics,
   deliveryMetrics,
   deliveryRequest,
+  deliverySufficiency,
 } from '../../../../support/fixtures/delivery-analysis.fixtures.js';
+
+// Métricas de um período sem nenhum pedido entregue.
+const noOrders = {
+  totalDeliveredOrders: 0,
+  onTimeDeliveredOrders: 0,
+  lateDeliveredOrders: 0,
+  lateDeliveryRate: 0,
+  averageDeliveryDays: null,
+};
 
 // Monta o grafo com dependências falsas. Cada teste usa a sua própria montagem,
 // para que nenhuma chamada "vaze" de um teste para outro.
@@ -70,23 +80,74 @@ describe('DeliveryAnalysisGraph', () => {
     expect(JSON.parse(sent).onTimeDeliveryRate).toBe(90.04);
   });
 
-  it('envia onTimeDeliveryRate nulo, e não zero, quando não há pedidos entregues', async () => {
-    const { graph, repo, fakeChain } = setup();
-    repo.getDeliveryMetrics.mockResolvedValue({
-      totalDeliveredOrders: 0,
-      onTimeDeliveredOrders: 0,
-      lateDeliveredOrders: 0,
-      lateDeliveryRate: 0,
-      averageDeliveryDays: null,
-    });
+  it('mantém onTimeDeliveryRate nulo, e não zero, quando não há pedidos entregues', async () => {
+    const { graph, repo } = setup();
+    repo.getDeliveryMetrics.mockResolvedValue(noOrders);
 
     const result = await graph.invoke({ request: deliveryRequest });
 
     // Ausência de amostra não é 0% de entregas no prazo.
     expect(result.metrics?.onTimeDeliveryRate).toBeNull();
+  });
 
-    const sent = fakeChain.invoke.mock.calls[0]?.[0].metrics ?? '';
-    expect(JSON.parse(sent).onTimeDeliveryRate).toBeNull();
+  describe('verificação de suficiência dos dados', () => {
+    it('registra no State o veredito "limited" e ainda chama a IA', async () => {
+      // 100 pedidos: acima do mínimo (30) e abaixo do recomendado (385).
+      const { graph, fakeChain } = setup();
+
+      const result = await graph.invoke({ request: deliveryRequest });
+
+      expect(result.sufficiency).toEqual(deliverySufficiency);
+      expect(fakeChain.invoke).toHaveBeenCalledTimes(1);
+      expect(result.status).toBe('completed');
+    });
+
+    it('registra "sufficient" quando a amostra atinge o recomendado', async () => {
+      const { graph, repo } = setup();
+      repo.getDeliveryMetrics.mockResolvedValue({
+        ...deliveryMetrics,
+        totalDeliveredOrders: 1_000,
+        onTimeDeliveredOrders: 800,
+        lateDeliveredOrders: 200,
+      });
+
+      const result = await graph.invoke({ request: deliveryRequest });
+
+      expect(result.sufficiency?.status).toBe('sufficient');
+      expect(result.status).toBe('completed');
+    });
+
+    it('NÃO chama a IA quando a amostra é insuficiente e termina em insufficient_data', async () => {
+      const { graph, repo, fakeChain } = setup();
+      repo.getDeliveryMetrics.mockResolvedValue(noOrders);
+
+      const result = await graph.invoke({ request: deliveryRequest });
+
+      // Caminho sem IA: economiza o modelo e não inventa conclusão.
+      expect(fakeChain.invoke).not.toHaveBeenCalled();
+      expect(result.status).toBe('insufficient_data');
+      expect(result.analysis).toBeNull();
+      expect(result.sufficiency).toEqual({
+        status: 'insufficient',
+        isSufficient: false,
+        reasons: ['Nenhum pedido entregue no período.'],
+      });
+    });
+
+    it('trata poucos pedidos (abaixo do mínimo) como insuficiente', async () => {
+      const { graph, repo, fakeChain } = setup();
+      repo.getDeliveryMetrics.mockResolvedValue({
+        ...deliveryMetrics,
+        totalDeliveredOrders: 29,
+        onTimeDeliveredOrders: 20,
+        lateDeliveredOrders: 9,
+      });
+
+      const result = await graph.invoke({ request: deliveryRequest });
+
+      expect(result.status).toBe('insufficient_data');
+      expect(fakeChain.invoke).not.toHaveBeenCalled();
+    });
   });
 
   it('executa os nós na ordem: primeiro coleta, depois análise', async () => {

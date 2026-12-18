@@ -1,4 +1,5 @@
 import type { DeliveryMetrics } from '#src/application/analytics/models/analytics.types.js';
+import type { DataSufficiencyResult } from '#src/application/ai/delivery-analysis/rules/data-sufficiency.js';
 import type { DeliveryAnalysisMetrics } from '#src/application/ai/delivery-analysis/rules/delivery-analysis.metrics.js';
 import type { DeliveryAnalysis } from '#src/application/ai/delivery-analysis/schemas/delivery-analysis.schema.js';
 
@@ -23,6 +24,14 @@ export const deliveryMetrics: DeliveryMetrics = {
 export const deliveryAnalysisMetrics: DeliveryAnalysisMetrics = {
   ...deliveryMetrics,
   onTimeDeliveryRate: 80,
+};
+
+// Veredito esperado para `deliveryMetrics`: 100 pedidos está acima do mínimo (30),
+// porém abaixo do recomendado (385), então a amostra é "limitada".
+export const deliverySufficiency: DataSufficiencyResult = {
+  status: 'limited',
+  isSufficient: false,
+  reasons: ['Amostra de 100 pedidos; o recomendado é 385.'],
 };
 
 export const deliveryAnalysis: DeliveryAnalysis = {

@@ -13,25 +13,42 @@ START
 collect_delivery_metrics   → AnalyticsRepository.getDeliveryMetrics(request)
   │                           preenche `metrics`
   ▼
-analyze_delivery_metrics   → DeliveryAnalysisChain.invoke({ metrics })
-  │                           preenche `analysis` e `status = 'completed'`
+check_data_sufficiency     → regra pura (rules/data-sufficiency.ts), sem IA
+  │                           preenche `sufficiency` (sufficient | limited | insufficient)
+  │
+  ├── sufficient ou limited ──► analyze_delivery_metrics → DeliveryAnalysisChain.invoke
+  │                              preenche `analysis` e `status = 'completed'`
+  │
+  └── insufficient ───────────► insufficient_data_report (sem chamar a IA)
+                                 `status = 'insufficient_data'`, `analysis` fica nulo
   ▼
 END
 ```
 
-## Mapa dos arquivos
+A decisão de sufficiência é determinística (não é do LLM):
 
-| Arquivo                                                 | Camada         | Papel                                        |
-| ------------------------------------------------------- | -------------- | -------------------------------------------- |
-| `delivery-analysis.graph.ts`                            | application    | Monta e compila o `StateGraph`               |
-| `delivery-analysis.state.ts`                            | application    | Declara o State (canais, reducers, defaults) |
-| `delivery-analysis.schema.ts`                           | application    | Schema Zod do resultado da análise           |
-| `nodes/collect-delivery-metrics.node.ts`                | application    | Nó que busca as métricas                     |
-| `nodes/analyze-delivery-metrics.node.ts`                | application    | Nó que pede a análise à IA                   |
-| `../ports/delivery-analysis-chain.port.ts`              | application    | Porta que a IA precisa cumprir               |
-| `infrastructure/ai/prompts/delivery-analysis.prompt.ts` | infrastructure | Prompt do analista                           |
-| `infrastructure/ai/chains/delivery-analysis.chain.ts`   | infrastructure | Cadeia prompt → modelo → saída estruturada   |
-| `infrastructure/ai/ollama.client.ts`                    | infrastructure | Cliente do modelo local                      |
+| Pedidos entregues | Veredito       | O que acontece                                  |
+| ----------------- | -------------- | ----------------------------------------------- |
+| 0 a 29            | `insufficient` | Termina sem IA; os motivos vão em `sufficiency` |
+| 30 a 384          | `limited`      | A IA analisa; o resultado traz as ressalvas     |
+| 385 ou mais       | `sufficient`   | A IA analisa normalmente                        |
+
+Também é `limited` quando o tempo médio de entrega é nulo. O 385 vem de
+`calculateSampleSize` (95% de confiança, ±5%). Como a consulta cobre toda a população
+do período, é uma régua de confiabilidade e não uma garantia estatística formal.
+
+## Organização da pasta
+
+```
+delivery-analysis/
+├── delivery-analysis.graph.ts   monta o grafo
+├── delivery-analysis.state.ts   State do grafo
+├── nodes/                       um arquivo por nó (função que recebe e devolve State)
+├── rules/                       lógica pura e determinística, sem I/O (cálculos, regras)
+└── schemas/                     contratos Zod (entrada e saída)
+```
+
+Os testes espelham essa estrutura em `apps/api/tests/unit/application/ai/`.
 
 ## Como usar
 

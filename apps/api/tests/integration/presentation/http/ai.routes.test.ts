@@ -12,10 +12,12 @@ import { createAiRoutes } from '#src/presentation/http/routes/ai.routes.js';
 import {
   deliveryAnalysis,
   deliveryAnalysisMetrics,
+  deliverySufficiency,
 } from '../../../support/fixtures/delivery-analysis.fixtures.js';
 
 const report: DeliveryAnalysisReport = {
   metrics: deliveryAnalysisMetrics,
+  sufficiency: deliverySufficiency,
   analysis: deliveryAnalysis,
 };
 
@@ -59,6 +61,28 @@ describe('POST /api/ai/delivery-analysis', () => {
       from: new Date('2026-01-01T00:00:00.000Z'),
       to: new Date('2026-02-01T00:00:00.000Z'),
     });
+  });
+
+  it('devolve 200 com analysis nulo e os motivos quando a amostra é insuficiente', async () => {
+    const insufficientReport: DeliveryAnalysisReport = {
+      metrics: { ...deliveryAnalysisMetrics, totalDeliveredOrders: 0, onTimeDeliveryRate: null },
+      sufficiency: {
+        status: 'insufficient',
+        isSufficient: false,
+        reasons: ['Nenhum pedido entregue no período.'],
+      },
+      analysis: null,
+    };
+    await buildTestApp(
+      vi.fn<DeliveryAnalysisRunner['execute']>().mockResolvedValue(insufficientReport),
+    );
+
+    const response = await app.inject({ method: 'POST', url: '/api/ai/delivery-analysis' });
+
+    // Amostra insuficiente é um resultado válido do workflow, não um erro (nada de 4xx/5xx).
+    expect(response.statusCode).toBe(200);
+    expect(response.json().analysis).toBeNull();
+    expect(response.json().sufficiency.reasons).toEqual(['Nenhum pedido entregue no período.']);
   });
 
   it('aceita requisição sem corpo e analisa todo o período', async () => {

@@ -198,9 +198,9 @@ executando análises com métricas reais, evidências e fallback.
 - [x] Endpoint `POST /api/ai/delivery-analysis` e erro 503 quando a IA não está configurada.
 - [x] Inspeção no LangGraph Studio (`langgraph.json`).
 - [x] Testes do grafo, da chain e da rota com mocks.
-- [ ] Nó de **validação** do pedido de análise (filtros) dentro do grafo.
-- [ ] Nó de **verificação de suficiência** dos dados.
-- [ ] **Conditional Edges** (ex.: dados insuficientes → relatório sem LLM).
+- [x] Nó de **validação** do pedido de análise (filtros) dentro do grafo.
+- [x] Nó de **verificação de suficiência** dos dados (`check_data_sufficiency`: `sufficient`, `limited`, `insufficient`).
+- [x] **Conditional Edges** (dados insuficientes → `insufficient_data_report`, sem LLM).
 - [ ] Ferramentas de leitura controlada do PostgreSQL, tipadas, sem SQL livre.
 - [ ] Evidências e limitações no relatório (campos no schema de saída).
 - [ ] **Fallback** para LLM indisponível, saída inválida e dados insuficientes.
