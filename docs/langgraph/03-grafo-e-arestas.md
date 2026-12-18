@@ -23,13 +23,13 @@ export function createDeliveryAnalysisGraph({ analyticsRepository, chain }) {
 
 ## Os métodos, um a um
 
-| Método | O que faz |
-| --- | --- |
-| `new StateGraph(State)` | Cria um construtor de grafo que conhece o formato do State |
-| `.addNode(nome, funcao)` | Registra um nó com um **nome** (string única) |
-| `.addEdge(de, para)` | Diz que `para` roda depois de `de` |
-| `START` / `END` | Marcadores especiais: entrada e saída do grafo |
-| `.compile()` | Valida tudo e devolve o grafo executável |
+| Método                   | O que faz                                                  |
+| ------------------------ | ---------------------------------------------------------- |
+| `new StateGraph(State)`  | Cria um construtor de grafo que conhece o formato do State |
+| `.addNode(nome, funcao)` | Registra um nó com um **nome** (string única)              |
+| `.addEdge(de, para)`     | Diz que `para` roda depois de `de`                         |
+| `START` / `END`          | Marcadores especiais: entrada e saída do grafo             |
+| `.compile()`             | Valida tudo e devolve o grafo executável                   |
 
 O nome do nó é um **identificador**. Ele aparece nas arestas e em ferramentas
 de observabilidade. Por isso, use nomes descritivos em `snake_case`.
@@ -61,7 +61,7 @@ Veja o capítulo [07 - Próximos passos](07-proximos-passos.md).
 ## Por que a fábrica recebe um objeto?
 
 ```ts
-createDeliveryAnalysisGraph({ analyticsRepository, chain })
+createDeliveryAnalysisGraph({ analyticsRepository, chain });
 ```
 
 Passar um objeto com nomes, em vez de parâmetros posicionais, facilita a
