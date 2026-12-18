@@ -18,7 +18,8 @@
     "import:dataset": "tsx src/scripts/import-olist.ts",
     "validate:imported-counts": "tsx src/scripts/validate-imported-counts.ts",
     "validate:foreign-keys": "tsx src/scripts/validate-foreign-keys.ts",
-    "test:ollama": "tsx src/scripts/test-ollama.ts"
+    "test:ollama": "tsx src/scripts/test-ollama.ts",
+    "test:delivery-analysis": "tsx src/scripts/test-delivery-analysis.ts"
   },
   "keywords": [],
   "author": "",
