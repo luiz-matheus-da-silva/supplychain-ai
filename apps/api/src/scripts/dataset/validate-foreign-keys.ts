@@ -1,5 +1,5 @@
-
-import { pool } from '../infrastructure/database/connection.js';
+import { pool } from '../../infrastructure/database/connection.js';
+import { runCli } from '../shared/run-cli.js';
 
 interface ForeignKeyCheck {
   name: string;
@@ -79,7 +79,7 @@ async function validateForeignKeys(): Promise<void> {
 
     console.log(
       `${valid ? '[OK]' : '[ERRO]'} ${check.name.padEnd(30)} ` +
-      `Registros órfãos: ${orphanRecords}`,
+        `Registros órfãos: ${orphanRecords}`,
     );
   }
 
@@ -94,11 +94,4 @@ async function validateForeignKeys(): Promise<void> {
   }
 }
 
-validateForeignKeys()
-  .catch((error: unknown) => {
-    console.error('Erro durante a validação:', error);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await pool.end();
-  });
+void runCli('Erro durante a validação de chaves estrangeiras', validateForeignKeys);

@@ -13,7 +13,12 @@ Isso só funciona porque as dependências entram pela fábrica e pelas portas
 ## Os dublês do teste
 
 Arquivo:
-[`delivery-analysis.graph.test.ts`](../../apps/api/src/application/ai/delivery-analysis/delivery-analysis.graph.test.ts).
+[`delivery-analysis.graph.test.ts`](../../apps/api/tests/unit/application/ai/delivery-analysis/delivery-analysis.graph.test.ts).
+
+Os dublês foram extraídos para
+[`tests/support/fakes/`](../../apps/api/tests/support/fakes/) e os dados de exemplo para
+[`tests/support/fixtures/`](../../apps/api/tests/support/fixtures/), para que outros testes
+possam reutilizá-los. Abaixo, a versão resumida dos dublês:
 
 Repositório falso: devolve métricas prontas, sem tocar no banco.
 

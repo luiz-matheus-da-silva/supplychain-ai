@@ -1,5 +1,5 @@
-
-import { pool } from '../infrastructure/database/connection.js';
+import { pool } from '../../infrastructure/database/connection.js';
+import { runCli } from '../shared/run-cli.js';
 
 interface TableCheck {
   table: string;
@@ -39,8 +39,8 @@ async function validateImportedCounts(): Promise<void> {
 
     console.log(
       `${valid ? '[OK]' : '[ERRO]'} ${check.table.padEnd(22)} ` +
-      `Esperado: ${check.expected.toLocaleString('pt-BR').padStart(10)} | ` +
-      `Encontrado: ${actual.toLocaleString('pt-BR')}`,
+        `Esperado: ${check.expected.toLocaleString('pt-BR').padStart(10)} | ` +
+        `Encontrado: ${actual.toLocaleString('pt-BR')}`,
     );
   }
 
@@ -54,11 +54,4 @@ async function validateImportedCounts(): Promise<void> {
   }
 }
 
-validateImportedCounts()
-  .catch((error: unknown) => {
-    console.error('Erro durante a validação:', error);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await pool.end();
-  });
+void runCli('Erro durante a validação de contagens', validateImportedCounts);

@@ -1,8 +1,10 @@
-import { createOllamaClient } from '../infrastructure/ai/ollama.client.js';
-import { createDeliveryAnalysisChain } from '../infrastructure/ai/chains/delivery-analysis.chain.js';
-import { DeliveryAnalysisSchema } from '../application/ai/delivery-analysis/delivery-analysis.schema.js';
+import { createOllamaClient } from '../../infrastructure/ai/ollama.client.js';
+import { createDeliveryAnalysisChain } from '../../infrastructure/ai/chains/delivery-analysis.chain.js';
+import { DeliveryAnalysisSchema } from '../../application/ai/delivery-analysis/delivery-analysis.schema.js';
+import { runCli } from '../shared/run-cli.js';
 
-async function main() {
+// Teste de fumaça: executa a cadeia real (Ollama) com métricas simuladas.
+async function smokeDeliveryAnalysis(): Promise<void> {
   const model = createOllamaClient();
 
   const chain = createDeliveryAnalysisChain(model);
@@ -21,7 +23,7 @@ async function main() {
     metrics: JSON.stringify(metrics, null, 2),
   });
 
-  // Validação adicional da resposta recebida.
+  // Mesmo com saída estruturada, validamos de novo na borda do script.
   const validation = DeliveryAnalysisSchema.safeParse(result);
 
   if (!validation.success) {
@@ -35,7 +37,4 @@ async function main() {
   console.log(JSON.stringify(validation.data, null, 2));
 }
 
-main().catch((error: unknown) => {
-  console.error('Erro ao executar a análise:', error);
-  process.exitCode = 1;
-});
+void runCli('Erro ao executar a análise', smokeDeliveryAnalysis);

@@ -174,8 +174,14 @@ Scripts da API (`apps/api/package.json`):
 | `npm run import:dataset` | Importa os CSVs do Olist |
 | `npm run validate:dataset` / `count:dataset` / `validate:records` | Validações do dataset |
 | `npm run validate:integrity` / `validate:foreign-keys` / `validate:imported-counts` | Validações de integridade no banco |
-| `npm run test:ollama` | Testa a conexão com o Ollama |
-| `npm run test:delivery-analysis` | Executa o grafo de análise de entregas com dados simulados |
+| `npm run smoke:ollama` | Teste de fumaça: confirma que o Ollama responde |
+| `npm run smoke:delivery-analysis` | Executa a cadeia de análise real (Ollama) com métricas simuladas |
+
+Os scripts ficam agrupados por propósito em `apps/api/src/scripts/`:
+
+- `dataset/`: importação, contagem, validações e diagnósticos dos CSVs e do banco.
+- `ai/`: testes de fumaça que conversam com o modelo local.
+- `shared/`: utilitários comuns (`runCli`), que tratam erro e fecham o pool do PostgreSQL.
 
 ---
 
@@ -214,7 +220,7 @@ START ─► collect_delivery_metrics ─► analyze_delivery_metrics ─► END
 - `infrastructure/ai/`: prompt, cadeia LangChain e cliente Ollama.
 
 O grafo ainda **não é exposto por uma rota HTTP**. Hoje ele é executado pelo script
-`npm run test:delivery-analysis`. O passo a passo da construção está em
+`npm run smoke:delivery-analysis`. O passo a passo da construção está em
 [`docs/langgraph/`](docs/langgraph/README.md) e o mapa dos arquivos em
 [`apps/api/src/application/ai/delivery-analysis/README.md`](apps/api/src/application/ai/delivery-analysis/README.md).
 
@@ -222,8 +228,11 @@ O grafo ainda **não é exposto por uma rota HTTP**. Hoje ele é executado pelo 
 
 ## Testes e qualidade
 
-- Testes unitários do backend com Vitest (`npm test --workspace apps/api`). Os testes
-  usam repositórios e cadeias falsos, então não precisam de banco nem de Ollama.
+- Testes unitários do backend com Vitest (`npm test --workspace apps/api`), em
+  `apps/api/tests/`, espelhando a estrutura de `src/`. Dublês reutilizáveis ficam em
+  `tests/support/fakes/` e dados de exemplo em `tests/support/fixtures/`. Os testes
+  não precisam de banco nem de Ollama. O typecheck (`npm run typecheck --workspace apps/api`)
+  também cobre a pasta `tests/`.
 - Testes do frontend em `apps/web/src/test` (`npm test --workspace apps/web`).
 - Tipos: `npm run typecheck`.
 - Estilo: Prettier (`.prettierrc.json`) e oxlint (`.oxlintrc.json`).
