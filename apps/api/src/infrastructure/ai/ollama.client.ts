@@ -1,5 +1,6 @@
 import { ChatOllama } from '@langchain/ollama';
 
+import { AiServiceNotConfiguredError } from '../../application/ai/errors.js';
 import { env } from '../config/env.js';
 
 /**
@@ -12,7 +13,7 @@ import { env } from '../config/env.js';
  */
 export function createOllamaClient(): ChatOllama {
   if (!env.OLLAMA_MODEL) {
-    throw new Error('OLLAMA_MODEL não foi configurado.');
+    throw new AiServiceNotConfiguredError('OLLAMA_MODEL não foi configurado.');
   }
 
   return new ChatOllama({
