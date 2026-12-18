@@ -1,4 +1,5 @@
 import type { DeliveryMetrics } from '#src/application/analytics/models/analytics.types.js';
+import type { DeliveryAnalysisMetrics } from '#src/application/ai/delivery-analysis/delivery-analysis.metrics.js';
 import type { DeliveryAnalysis } from '#src/application/ai/delivery-analysis/delivery-analysis.schema.js';
 
 // Dados de exemplo compartilhados pelos testes de análise de entregas.
@@ -9,11 +10,18 @@ export const deliveryRequest = {
   to: new Date('2026-12-01'),
 };
 
+// Métricas como o repositório as devolve (sem percentuais derivados).
 export const deliveryMetrics: DeliveryMetrics = {
   totalDeliveredOrders: 100,
   onTimeDeliveredOrders: 80,
   lateDeliveredOrders: 20,
   lateDeliveryRate: 20,
+};
+
+// Métricas como o grafo as guarda no State: repositório + percentuais calculados em código.
+export const deliveryAnalysisMetrics: DeliveryAnalysisMetrics = {
+  ...deliveryMetrics,
+  onTimeDeliveryRate: 80,
 };
 
 export const deliveryAnalysis: DeliveryAnalysis = {

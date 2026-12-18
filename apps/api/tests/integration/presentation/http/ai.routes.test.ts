@@ -10,11 +10,11 @@ import { createAiRoutes } from '#src/presentation/http/routes/ai.routes.js';
 
 import {
   deliveryAnalysis,
-  deliveryMetrics,
+  deliveryAnalysisMetrics,
 } from '../../../support/fixtures/delivery-analysis.fixtures.js';
 
 const report: DeliveryAnalysisReport = {
-  metrics: deliveryMetrics,
+  metrics: deliveryAnalysisMetrics,
   analysis: deliveryAnalysis,
 };
 
