@@ -10,10 +10,10 @@ aplicado no código. Ao final de cada capítulo há um **exercício**.
 
 ## LangChain x LangGraph
 
-| Ferramenta | Pergunta que responde | Exemplo neste projeto |
-| --- | --- | --- |
-| **LangChain** | "Como falar com um modelo e formatar a entrada e a saída?" | `ChatPromptTemplate`, `ChatOllama`, `withStructuredOutput` |
-| **LangGraph** | "Como organizar várias etapas que compartilham dados, com ordem e controle?" | `StateGraph` com os nós `collect` e `analyze` |
+| Ferramenta    | Pergunta que responde                                                        | Exemplo neste projeto                                      |
+| ------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **LangChain** | "Como falar com um modelo e formatar a entrada e a saída?"                   | `ChatPromptTemplate`, `ChatOllama`, `withStructuredOutput` |
+| **LangGraph** | "Como organizar várias etapas que compartilham dados, com ordem e controle?" | `StateGraph` com os nós `collect` e `analyze`              |
 
 Em resumo: o LangChain fornece **peças** (modelo, prompt, parser). O LangGraph
 fornece **o fluxo** que conecta essas peças e as outras etapas da aplicação,
@@ -30,6 +30,8 @@ mantendo um **estado** compartilhado entre elas.
 5. [05 - Cadeia com LLM e saída estruturada](05-cadeia-llm-e-saida-estruturada.md)
 6. [06 - Testando um grafo sem IA real](06-testes.md)
 7. [07 - Próximos passos](07-proximos-passos.md)
+8. [08 - Do grafo ao endpoint HTTP](08-endpoint-http.md)
+9. [09 - Visualizando no LangGraph Studio](09-langgraph-studio.md)
 
 ---
 

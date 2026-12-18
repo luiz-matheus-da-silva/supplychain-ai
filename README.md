@@ -176,6 +176,7 @@ Scripts da API (`apps/api/package.json`):
 | `npm run validate:integrity` / `validate:foreign-keys` / `validate:imported-counts` | Validações de integridade no banco                               |
 | `npm run smoke:ollama`                                                              | Teste de fumaça: confirma que o Ollama responde                  |
 | `npm run smoke:delivery-analysis`                                                   | Executa a cadeia de análise real (Ollama) com métricas simuladas |
+| `npm run studio`                                                                    | Sobe o servidor do LangGraph para visualizar o grafo no Studio   |
 
 Os scripts ficam agrupados por propósito em `apps/api/src/scripts/`:
 
@@ -225,7 +226,7 @@ START ─► collect_delivery_metrics ─► analyze_delivery_metrics ─► END
 
 O grafo é exposto por `POST /api/ai/delivery-analysis` e também pode ser executado
 pelo script `npm run smoke:delivery-analysis`. A montagem das dependências reais
-(PostgreSQL, Ollama, chain e grafo) fica em `apps/api/src/composition/`. O passo a passo da construção está em
+(PostgreSQL, Ollama, chain e grafo) fica em `apps/api/src/composition/`. Para ver os nós, as transições e o State no LangGraph Studio, use `npm run studio --workspace apps/api` ([guia](docs/langgraph/09-langgraph-studio.md)). O passo a passo da construção está em
 [`docs/langgraph/`](docs/langgraph/README.md) e o mapa dos arquivos em
 [`apps/api/src/application/ai/delivery-analysis/README.md`](apps/api/src/application/ai/delivery-analysis/README.md).
 
