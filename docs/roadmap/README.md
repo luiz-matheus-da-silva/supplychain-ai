@@ -18,9 +18,9 @@ executando análises com métricas reais, evidências e fallback.
 
 | Sprint | Tema                                        | Estado                       |
 | ------ | ------------------------------------------- | ---------------------------- |
-| 01     | Fundação e infraestrutura                   | Quase pronta (falta CI)      |
-| 02     | Engenharia e ingestão de dados              | Em grande parte pronta       |
-| 03     | Backend e inteligência analítica            | Parcial                      |
+| 01     | Fundação e infraestrutura                   | Concluída                    |
+| 02     | Engenharia e ingestão de dados              | Concluída                    |
+| 03     | Backend e inteligência analítica            | Concluída                    |
 | 04     | Frontend e dashboard operacional            | Parcial (validar)            |
 | 05     | Delivery Intelligence (MVP)                 | Em andamento (núcleo pronto) |
 | 06     | Seller Intelligence e histórico de análises | Não iniciada                 |
@@ -45,24 +45,25 @@ executando análises com métricas reais, evidências e fallback.
 - [x] Monorepo com npm workspaces e TypeScript (`apps/api`, `apps/web`, `packages/shared`).
 - [x] API com Fastify.
 - [x] Frontend com React + Vite.
-- [x] PostgreSQL por Docker Compose (`docker-compose.yml` existe).
-  - [ ] Conferir se o volume persistente está declarado.
+- [x] PostgreSQL por Docker Compose, com volume persistente (`supplychain_postgres_data`) e healthcheck.
 - [x] Drizzle ORM, conexão e migrations iniciais (`0000` e `0001`).
-- [x] `.env.example` na raiz.
-  - [ ] Conferir que `.gitignore` cobre `.env` e que nenhum segredo foi versionado.
+- [x] `.env.example` na raiz e em `apps/web`, com valores fictícios.
+  - [x] `.gitignore` cobre `.env` e `.env.*` (exceto o exemplo).
+  - [x] Auditoria: só `.env.example` está versionado e o histórico não contém `.env`.
 - [x] Vitest configurado (API e web).
-- [ ] Pipeline de CI com GitHub Actions (não existe pasta `.github`).
-  - [ ] Job de install + lint + typecheck.
-  - [ ] Job de testes (`npm test`).
-  - [ ] Job de build da API e do web.
+- [x] Pipeline de CI com GitHub Actions (`.github/workflows/ci.yml`).
+  - [x] Job de lint + typecheck.
+  - [x] Job de testes da API, com PostgreSQL de verdade como serviço.
+  - [x] Job de testes do frontend.
+  - [x] Job de build (shared, API e web).
 - [x] Ollama instalado e conversando com um modelo local (`qwen2.5vl:7b`).
 
 ### Critérios de aceite
 
 - [x] API, frontend e PostgreSQL iniciam localmente.
 - [x] Conexão com o banco e migrations funcionam.
-- [ ] Testes iniciais e verificações de CI passam (falta o CI).
-- [ ] Segredos não são versionados (auditar).
+- [x] Testes iniciais e verificações de CI passam.
+- [x] Segredos não são versionados.
 
 ### Riscos
 
@@ -79,25 +80,26 @@ executando análises com métricas reais, evidências e fallback.
 - [x] Obter e organizar os CSVs do dataset Olist.
 - [x] Validar presença dos arquivos, cabeçalhos e estrutura (`validate:dataset`).
 - [x] Importar para o banco com scripts de importação.
-  - [ ] (parcial) Confirmar se existem tabelas de **staging** separadas. O schema atual
-        tem só as tabelas finais (`orders`, `customers`, `products`, etc.).
+  - [x] Staging: decisão registrada de **não** criar tabelas físicas de staging, com a
+        validação em memória (mappers) fazendo o papel de filtro antes da gravação. Veja
+        [`docs/dados/README.md`](../dados/README.md#decisão-sem-tabelas-de-staging).
 - [x] Entidades relacionais da aplicação (orders, order_items, customers, sellers,
       products, payments, reviews, geolocation, category_translation).
-- [x] Idempotência da importação (`onConflictDoNothing` em `batch-insert.ts`).
-  - [ ] Teste automatizado provando que reexecutar não duplica.
-- [x] Histórico de importação (`dataset_imports`).
-  - [ ] Conferir se contagens e erros por arquivo são persistidos.
-- [x] Chaves, constraints e índices (20 índices nos schemas).
-  - [ ] Tratamento e contagem de registros órfãos.
-- [ ] Documentar origem dos dados e o procedimento de carga (README dedicado).
+- [x] Idempotência da importação (`onConflictDoNothing`; geolocalização em transação).
+  - [x] Teste automatizado provando que reexecutar não duplica.
+- [x] Histórico de importação em `dataset_imports` (início, fim, status, contagens por
+      arquivo e causas das rejeições).
+- [x] Chaves, constraints e índices.
+  - [x] Registros órfãos e linhas inválidas são contados como `rejected`, sem abortar.
+- [x] Documentar origem dos dados e procedimento de carga ([`docs/dados/README.md`](../dados/README.md)).
 
 ### Critérios de aceite
 
 - [x] Arquivos obrigatórios reconhecidos; inválidos geram erro claro.
 - [x] Dados importados preservando relacionamentos.
-- [ ] Reexecutar a importação não duplica registros (falta teste).
-- [ ] Inconsistências contabilizadas e histórico persistido (conferir).
-- [ ] Origem dos dados e procedimento documentados.
+- [x] Reexecutar a importação não duplica registros.
+- [x] Inconsistências contabilizadas e histórico persistido.
+- [x] Origem dos dados e procedimento documentados.
 
 ### Riscos
 
@@ -112,35 +114,35 @@ executando análises com métricas reais, evidências e fallback.
 
 ### Tarefas
 
-- [x] Repositórios e serviços de consulta com Drizzle (camada `application`/`infrastructure`).
+- [x] Repositórios e serviços de consulta com Drizzle (camadas `application`/`infrastructure`).
 - [x] Endpoints:
   - [x] `GET /api/dashboard/summary`
   - [x] `GET /api/deliveries/metrics`
   - [x] `GET /api/orders` e `GET /api/orders/:id`
   - [x] `GET /api/products`
   - [x] `GET /api/sellers`
-- [ ] Filtros, paginação e ordenação (conferir e validar cada rota).
-- [x] Entradas validadas com Zod (as rotas de IA e de consulta usam schemas).
-  - [ ] Padronizar formato de respostas e de erros em todas as rotas.
-- [ ] Cálculos oficiais documentados e testados:
+- [x] Filtros, paginação e ordenação (`sortBy`/`sortOrder` com lista fixa) validados e testados em todas as listagens.
+- [x] Entradas validadas com Zod.
+  - [x] Formato único de resposta e de erro em todas as rotas.
+- [x] Cálculos oficiais documentados e testados com cenário controlado
+      ([`docs/api/README.md`](../api/README.md#métricas-oficiais-definições)):
   - [x] Taxa de atraso e entregas no prazo (`lateDeliveryRate`, `onTimeDeliveryRate`).
-  - [ ] Tempo de entrega.
-  - [ ] Receita de itens e valor de frete.
-  - [ ] Nota média de avaliações.
-- [x] Health check (`/health`) e logs (`logger: true` do Fastify).
-  - [ ] Logs estruturados com **correlation ID** por requisição.
-- [ ] Contratos HTTP documentados com OpenAPI/Swagger (não há plugin instalado).
-- [ ] Testes de integração das rotas de consulta (hoje só a rota de IA tem teste).
-- [ ] Testes de métricas com cenários controlados (evitar erro de JOIN).
-- [ ] Erros não expõem stack trace ao usuário (revisar o error handler).
+  - [x] Tempo de entrega (`averageDeliveryDays`).
+  - [x] Receita de itens e valor de frete.
+  - [x] Nota média de avaliações.
+- [x] Health check (`/health`) e logs estruturados (pino) com **correlation ID** (`x-request-id`).
+- [x] Contratos HTTP documentados com OpenAPI/Swagger em `/docs`.
+- [x] Testes de integração das rotas de consulta (validação, erros, ordenação, request id).
+- [x] Testes de métricas contra PostgreSQL real, com cenário que exercita JOINs e bordas de período.
+- [x] Erros inesperados não expõem stack trace nem mensagem interna (testado).
 
 ### Critérios de aceite
 
-- [ ] Endpoints principais retornam dados corretos do PostgreSQL.
-- [ ] Filtros, paginação e ordenação validados.
-- [ ] Métricas seguem definições explícitas e possuem testes.
-- [ ] SQL parametrizado e sem stack trace para o usuário.
-- [ ] OpenAPI atualizado e testes de integração passando.
+- [x] Endpoints principais retornam dados corretos do PostgreSQL.
+- [x] Filtros, paginação e ordenação validados.
+- [x] Métricas seguem definições explícitas e possuem testes.
+- [x] SQL parametrizado e sem stack trace para o usuário.
+- [x] OpenAPI atualizado e testes de integração passando.
 
 ### Riscos
 
@@ -317,9 +319,10 @@ executando análises com métricas reais, evidências e fallback.
 
 ## Sugestão de próximos passos (ordem de maior retorno)
 
-1. **CI com GitHub Actions** (fecha a Sprint 01).
-2. **Teste de idempotência da importação** e README do dataset (fecha a Sprint 02).
-3. **Swagger, correlation ID e testes das rotas de consulta** (fecha a Sprint 03).
-4. **Validar as telas** da Sprint 04 contra os critérios de aceite.
-5. **Conditional Edges e fallback** no grafo de entregas, depois a tela AI Insights
-   (fecha o MVP).
+As Sprints 01 a 03 estão concluídas. Sequência recomendada:
+
+1. **Validar as telas** da Sprint 04 contra os critérios de aceite (estados de loading,
+   vazio, erro e sucesso, paginação e responsividade).
+2. **Conditional Edges, verificação de suficiência e fallback** no grafo de entregas.
+3. **Tela AI Insights** executando e exibindo a análise (fecha o MVP).
+4. Persistir análises e execuções (`ai_analyses`, `workflow_executions`), abrindo a Sprint 06.

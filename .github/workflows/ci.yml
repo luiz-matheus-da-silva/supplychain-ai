@@ -54,6 +54,8 @@ jobs:
     env:
       # Valores fictícios, só para o CI. Segredos reais nunca entram no repositório.
       NODE_ENV: test
+      # No CI o banco TEM que existir: se faltar, os testes de integração falham em vez de serem pulados.
+      REQUIRE_TEST_DATABASE: 'true'
       DATABASE_URL: postgresql://supplychain:ci_password@localhost:5432/supplychain
       JWT_SECRET: ci-only-secret-not-used-in-production
     steps:

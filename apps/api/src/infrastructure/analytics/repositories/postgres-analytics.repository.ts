@@ -1,5 +1,6 @@
 
 import { pool } from '../../database/connection.js';
+import { toUtcTimestamp } from '../../database/sql-params.js';
 
 import type { AnalyticsRepository } from '../../../application/analytics/ports/analytics.repository.js';
 
@@ -29,7 +30,7 @@ interface DeliveryMetricsRow {
 
 interface SqlFilter {
     whereClause: string;
-    values: Date[];
+    values: string[];
 }
 
 /**
@@ -45,10 +46,10 @@ function buildPurchaseDateFilter(
     filters: AnalyticsDateFilter,
 ): SqlFilter {
     const conditions: string[] = [];
-    const values: Date[] = [];
+    const values: string[] = [];
 
     if (filters.from) {
-        values.push(filters.from);
+        values.push(toUtcTimestamp(filters.from));
 
         conditions.push(
             `o.order_purchase_timestamp >= $${values.length}::timestamp`,
@@ -56,7 +57,7 @@ function buildPurchaseDateFilter(
     }
 
     if (filters.to) {
-        values.push(filters.to);
+        values.push(toUtcTimestamp(filters.to));
 
         conditions.push(
             `o.order_purchase_timestamp < $${values.length}::timestamp`,
