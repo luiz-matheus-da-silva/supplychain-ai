@@ -1,3 +1,9 @@
+// Prompt do agente de análise de entregas.
+//
+// ChatPromptTemplate monta a lista de mensagens (system + human).
+// As chaves {metrics} são variáveis: o valor é preenchido em tempo de execução
+// pela cadeia, com o JSON das métricas calculadas pela aplicação.
+// O texto abaixo é o 'contrato' com o modelo: papel, regras e limites.
 
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 

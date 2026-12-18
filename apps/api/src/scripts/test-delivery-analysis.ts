@@ -1,5 +1,5 @@
 import { createOllamaClient } from '../infrastructure/ai/ollama.client.js';
-import { createDeliveryAnalysisChain } from '../infrastructure/ai/delivery-analysis.chain.js';
+import { createDeliveryAnalysisChain } from '../infrastructure/ai/chains/delivery-analysis.chain.js';
 import { DeliveryAnalysisSchema } from '../application/ai/delivery-analysis/delivery-analysis.schema.js';
 
 async function main() {
