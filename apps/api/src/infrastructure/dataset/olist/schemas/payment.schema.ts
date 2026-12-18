@@ -1,10 +1,5 @@
-
 import { z } from 'zod';
-import {
-  requiredText,
-  requiredInteger,
-  requiredDecimal,
-} from './csv-fields.js';
+import { requiredText, requiredInteger, requiredDecimal } from './csv-fields.js';
 
 export const paymentSchema = z.object({
   order_id: requiredText('order_id'),
