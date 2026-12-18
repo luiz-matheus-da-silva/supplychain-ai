@@ -57,7 +57,7 @@ Pré-requisitos e variáveis de ambiente estão no [README da raiz](../../README
 npm test --workspace apps/api
 
 # Execução real do grafo com o Ollama (precisa de OLLAMA_MODEL no .env)
-npm run test:delivery-analysis --workspace apps/api
+npm run smoke:delivery-analysis --workspace apps/api
 ```
 
 O código do módulo está em

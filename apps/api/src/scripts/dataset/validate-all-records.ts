@@ -1,20 +1,20 @@
-
 import path from 'node:path';
 import { z } from 'zod';
 
-import { env } from '../infrastructure/config/env.js';
-import { olistFiles } from '../infrastructure/dataset/olist/manifest/olist-files.js';
-import { validateCsvRows } from '../infrastructure/dataset/olist/validators/validate-csv-rows.js';
+import { resolveDatasetPath } from '../../infrastructure/dataset/olist/manifest/dataset-path.js';
+import { runCli } from '../shared/run-cli.js';
+import { olistFiles } from '../../infrastructure/dataset/olist/manifest/olist-files.js';
+import { validateCsvRows } from '../../infrastructure/dataset/olist/validators/validate-csv-rows.js';
 
-import { customerSchema } from '../infrastructure/dataset/olist/schemas/customer.schema.js';
-import { sellerSchema } from '../infrastructure/dataset/olist/schemas/seller.schema.js';
-import { productSchema } from '../infrastructure/dataset/olist/schemas/product.schema.js';
-import { orderSchema } from '../infrastructure/dataset/olist/schemas/order.schema.js';
-import { orderItemSchema } from '../infrastructure/dataset/olist/schemas/order-item.schema.js';
-import { paymentSchema } from '../infrastructure/dataset/olist/schemas/payment.schema.js';
-import { reviewSchema } from '../infrastructure/dataset/olist/schemas/review.schema.js';
-import { geolocationSchema } from '../infrastructure/dataset/olist/schemas/geolocation.schema.js';
-import { categoryTranslationSchema } from '../infrastructure/dataset/olist/schemas/category-translation.schema.js';
+import { customerSchema } from '../../infrastructure/dataset/olist/schemas/customer.schema.js';
+import { sellerSchema } from '../../infrastructure/dataset/olist/schemas/seller.schema.js';
+import { productSchema } from '../../infrastructure/dataset/olist/schemas/product.schema.js';
+import { orderSchema } from '../../infrastructure/dataset/olist/schemas/order.schema.js';
+import { orderItemSchema } from '../../infrastructure/dataset/olist/schemas/order-item.schema.js';
+import { paymentSchema } from '../../infrastructure/dataset/olist/schemas/payment.schema.js';
+import { reviewSchema } from '../../infrastructure/dataset/olist/schemas/review.schema.js';
+import { geolocationSchema } from '../../infrastructure/dataset/olist/schemas/geolocation.schema.js';
+import { categoryTranslationSchema } from '../../infrastructure/dataset/olist/schemas/category-translation.schema.js';
 
 interface DatasetValidation {
   name: string;
@@ -23,11 +23,7 @@ interface DatasetValidation {
 }
 
 async function main(): Promise<void> {
-  const datasetPath = path.resolve(
-    process.cwd(),
-    '../../',
-    env.DATASET_PATH,
-  );
+  const datasetPath = resolveDatasetPath();
 
   const validations: DatasetValidation[] = [
     {
@@ -90,10 +86,7 @@ async function main(): Promise<void> {
 
     console.log(`\n--- ${dataset.name} ---`);
 
-    const result = await validateCsvRows(
-      filePath,
-      dataset.schema,
-    );
+    const result = await validateCsvRows(filePath, dataset.schema);
 
     totalRecords += result.totalRecords;
     totalValid += result.validRecords;
@@ -110,9 +103,7 @@ async function main(): Promise<void> {
     }
 
     if (result.invalidRecords > result.errors.length) {
-      console.log(
-        `\nMais ${result.invalidRecords - result.errors.length} erros não exibidos.`,
-      );
+      console.log(`\nMais ${result.invalidRecords - result.errors.length} erros não exibidos.`);
     }
   }
 
@@ -132,7 +123,4 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error: unknown) => {
-  console.error('\nFalha na validação do dataset:', error);
-  process.exitCode = 1;
-});
+void runCli('Falha na validação do dataset', main);
