@@ -27,6 +27,9 @@ data/olist/processed/
 .DS_Store
 Thumbs.db
 
+# LangGraph dev server (estado local do Studio)
+.langgraph_api/
+
 # Temporary
 .tmp/
 temp/
