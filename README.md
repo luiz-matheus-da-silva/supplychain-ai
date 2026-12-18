@@ -190,16 +190,16 @@ Os scripts ficam agrupados por propósito em `apps/api/src/scripts/`:
 
 Base: `http://localhost:3000`. Todas as rotas de dados ficam sob `/api`.
 
-| Método | Rota                                                                 | Descrição                                                                                                               |
-| ------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/health`                                                            | Status do serviço                                                                                                       |
-| GET    | `/api/dashboard/summary?from=&to=`                                   | Resumo: pedidos, receita, frete, ticket médio, atrasos e nota média                                                     |
-| GET    | `/api/deliveries/metrics?from=&to=`                                  | Métricas de entrega: entregues, no prazo, atrasados e taxa de atraso                                                    |
-| GET    | `/api/orders?page=&limit=&search=&status=&from=&to=`                 | Lista paginada de pedidos                                                                                               |
-| GET    | `/api/orders/:id`                                                    | Detalhes de um pedido (itens, pagamentos, avaliações)                                                                   |
-| GET    | `/api/products?page=&limit=&search=&category=`                       | Lista paginada de produtos                                                                                              |
-| GET    | `/api/sellers?page=&limit=&search=&sellerId=&city=&state=&from=&to=` | Lista paginada de vendedores                                                                                            |
-| POST   | `/api/ai/delivery-analysis`                                          | Executa o grafo de IA e devolve `{ metrics, analysis }`. Corpo opcional: `{ "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }` |
+| Método | Rota                                                                                    | Descrição                                                                                                               |
+| ------ | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/health`                                                                               | Status do serviço                                                                                                       |
+| GET    | `/api/dashboard/summary?from=&to=`                                                      | Resumo: pedidos, receita, frete, ticket médio, atrasos e nota média                                                     |
+| GET    | `/api/deliveries/metrics?from=&to=`                                                     | Métricas de entrega: entregues, no prazo, atrasados, taxa de atraso e tempo médio de entrega (dias)                     |
+| GET    | `/api/orders?page=&limit=&search=&status=&from=&to=&sortBy=&sortOrder=`                 | Lista paginada e ordenável de pedidos                                                                                   |
+| GET    | `/api/orders/:id`                                                                       | Detalhes de um pedido (itens, pagamentos, avaliações)                                                                   |
+| GET    | `/api/products?page=&limit=&search=&category=&sortBy=&sortOrder=`                       | Lista paginada e ordenável de produtos                                                                                  |
+| GET    | `/api/sellers?page=&limit=&search=&sellerId=&city=&state=&from=&to=&sortBy=&sortOrder=` | Lista paginada e ordenável de vendedores                                                                                |
+| POST   | `/api/ai/delivery-analysis`                                                             | Executa o grafo de IA e devolve `{ metrics, analysis }`. Corpo opcional: `{ "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }` |
 
 O endpoint de IA depende do Ollama (`OLLAMA_MODEL`). Sem a configuração, responde `503 AI_NOT_CONFIGURED`
 e o restante da API continua funcionando. Detalhes em [`docs/langgraph/08-endpoint-http.md`](docs/langgraph/08-endpoint-http.md).
@@ -207,7 +207,9 @@ e o restante da API continua funcionando. Detalhes em [`docs/langgraph/08-endpoi
 Datas usam o formato `YYYY-MM-DD`. O parâmetro `to` é **inclusivo** no dia informado
 (a consulta usa internamente um limite final exclusivo).
 
-Erros de validação respondem `400` com um código (`INVALID_QUERY`, por exemplo) e a lista de detalhes.
+Todo erro tem o mesmo formato (`{ "error": { "code", "message", "details", "requestId" } }`) e nunca expõe stack trace.
+A documentação interativa (OpenAPI/Swagger) fica em `http://localhost:3000/docs`. Convenções completas, métricas oficiais e
+rastreio por `x-request-id` em [`docs/api/README.md`](docs/api/README.md).
 
 ---
 
@@ -237,7 +239,9 @@ pelo script `npm run smoke:delivery-analysis`. A montagem das dependências reai
 - Testes unitários do backend com Vitest (`npm test --workspace apps/api`), em
   `apps/api/tests/`, espelhando a estrutura de `src/`. Dublês reutilizáveis ficam em
   `tests/support/fakes/` e dados de exemplo em `tests/support/fixtures/`. Os testes
-  não precisam de banco nem de Ollama. O typecheck (`npm run typecheck --workspace apps/api`)
+  não precisam de Ollama. Os testes de integração em `tests/integration/infrastructure/` usam um
+  PostgreSQL real num banco `*_test` (criado sozinho; nunca toca o banco de desenvolvimento) e são
+  pulados se o Docker estiver desligado. O typecheck (`npm run typecheck --workspace apps/api`)
   também cobre a pasta `tests/`.
 - Testes do frontend em `apps/web/src/test` (`npm test --workspace apps/web`).
 - Tipos: `npm run typecheck`.
@@ -248,5 +252,8 @@ pelo script `npm run smoke:delivery-analysis`. A montagem das dependências reai
 ## Documentação complementar
 
 - [`docs/langgraph/README.md`](docs/langgraph/README.md): tutorial didático de LangGraph e LangChain, com o grafo deste projeto como exemplo.
+- [`docs/api/README.md`](docs/api/README.md): convenções da API (erros, request id, ordenação), métricas oficiais e OpenAPI.
+- [`docs/dados/README.md`](docs/dados/README.md): origem do dataset, procedimento de carga e histórico de importações.
+- [`docs/roadmap/README.md`](docs/roadmap/README.md): todo list por Sprints com o estado atual.
 - [`docs/especificacao/README.md`](docs/especificacao/README.md): especificação de requisitos (RF/RNF), regras de negócio, arquitetura, workflows de IA e checklist de entrega.
 - [`apps/web/README.md`](apps/web/README.md): decisões do frontend.
