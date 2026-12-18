@@ -1,10 +1,15 @@
 import { z } from 'zod';
 
+import { PRODUCT_SORT_FIELDS } from '../../../application/products/models/product.types.js';
+
+import { paginationShape, sortOrderSchema } from './common.schema.js';
+
 export const productsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  ...paginationShape,
   search: z.string().trim().min(1).max(100).optional(),
   category: z.string().trim().min(1).max(150).optional(),
+  sortBy: z.enum(PRODUCT_SORT_FIELDS).optional(),
+  sortOrder: sortOrderSchema.optional(),
 });
 
 export type ProductsQueryInput = z.infer<typeof productsQuerySchema>;

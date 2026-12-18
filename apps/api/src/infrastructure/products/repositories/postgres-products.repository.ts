@@ -1,12 +1,23 @@
+import { buildPaginationMeta } from '../../../application/shared/pagination.js';
 import { pool } from '../../database/connection.js';
+import { SqlParams } from '../../database/sql-params.js';
 
 import type {
   ProductFilters,
   ProductListItem,
+  ProductSortField,
   PaginatedProducts,
 } from '../../../application/products/models/product.types.js';
 
 import type { ProductsRepository } from '../../../application/products/ports/products.repository.js';
+
+/** Colunas permitidas para ordenar (whitelist). A entrada do usuário só escolhe a chave. */
+const PRODUCT_SORT_COLUMNS: Record<ProductSortField, string> = {
+  productId: 'p.product_id',
+  categoryName: 'p.product_category_name',
+  weightG: 'p.product_weight_g',
+  photosQuantity: 'p.product_photos_qty',
+};
 
 interface CountRow {
   total: number;
@@ -25,51 +36,38 @@ interface ProductListRow {
   widthCm: number | null;
 }
 
+/** O driver devolve alguns inteiros como string; converte preservando o null. */
+function toNullableNumber(value: number | null): number | null {
+  return value === null ? null : Number(value);
+}
+
 export class PostgresProductsRepository implements ProductsRepository {
   async list(filters: ProductFilters): Promise<PaginatedProducts> {
+    const params = new SqlParams();
     const conditions: string[] = [];
-    const values: unknown[] = [];
 
     if (filters.search) {
-      values.push(`%${filters.search}%`);
-      conditions.push(`p.product_id ILIKE $${values.length}`);
+      conditions.push(`p.product_id ILIKE ${params.add(`%${filters.search}%`)}`);
     }
 
     if (filters.category) {
-      values.push(`%${filters.category}%`);
-      const originalCategoryPosition = values.length;
+      // A categoria pode ser buscada no nome original (pt) ou na tradução (en).
+      const pattern = params.add(`%${filters.category}%`);
 
-      values.push(`%${filters.category}%`);
-      const translatedCategoryPosition = values.length;
-
-      conditions.push(`
-        (
-          p.product_category_name ILIKE $${originalCategoryPosition}
-          OR ct.product_category_name_english ILIKE $${translatedCategoryPosition}
-        )
-      `);
+      conditions.push(
+        `(p.product_category_name ILIKE ${pattern} OR ct.product_category_name_english ILIKE ${pattern})`,
+      );
     }
 
-    const whereClause = conditions.length
-      ? `WHERE ${conditions.join(' AND ')}`
-      : '';
+    const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    const countQuery = `
-      SELECT COUNT(*)::int AS total
-      FROM products p
-      LEFT JOIN category_translation ct
-        ON ct.product_category_name = p.product_category_name
-      ${whereClause};
-    `;
+    const countValues = params.values;
 
-    const paginationValues = [...values];
-    const limitPosition = paginationValues.length + 1;
-    const offsetPosition = paginationValues.length + 2;
+    const sortColumn = PRODUCT_SORT_COLUMNS[filters.sortBy ?? 'productId'];
+    const sortDirection = filters.sortOrder === 'desc' ? 'DESC' : 'ASC';
 
-    paginationValues.push(
-      filters.limit,
-      (filters.page - 1) * filters.limit,
-    );
+    const limitPlaceholder = params.add(filters.limit);
+    const offsetPlaceholder = params.add((filters.page - 1) * filters.limit);
 
     const listQuery = `
       SELECT
@@ -87,14 +85,21 @@ export class PostgresProductsRepository implements ProductsRepository {
       LEFT JOIN category_translation ct
         ON ct.product_category_name = p.product_category_name
       ${whereClause}
-      ORDER BY p.product_id ASC
-      LIMIT $${limitPosition}
-      OFFSET $${offsetPosition};
+      ORDER BY ${sortColumn} ${sortDirection} NULLS LAST, p.product_id ASC
+      LIMIT ${limitPlaceholder}
+      OFFSET ${offsetPlaceholder};
     `;
 
     const [countResult, listResult] = await Promise.all([
-      pool.query<CountRow>(countQuery, values),
-      pool.query<ProductListRow>(listQuery, paginationValues),
+      pool.query<CountRow>(
+        `SELECT COUNT(*)::int AS total
+         FROM products p
+         LEFT JOIN category_translation ct
+           ON ct.product_category_name = p.product_category_name
+         ${whereClause};`,
+        countValues,
+      ),
+      pool.query<ProductListRow>(listQuery, params.values),
     ]);
 
     const totalItems = countResult.rows[0]?.total ?? 0;
@@ -103,28 +108,16 @@ export class PostgresProductsRepository implements ProductsRepository {
       data: listResult.rows.map(
         (row): ProductListItem => ({
           ...row,
-          nameLength:
-            row.nameLength === null ? null : Number(row.nameLength),
-          descriptionLength:
-            row.descriptionLength === null
-              ? null
-              : Number(row.descriptionLength),
-          photosQuantity:
-            row.photosQuantity === null
-              ? null
-              : Number(row.photosQuantity),
-          weightG: row.weightG === null ? null : Number(row.weightG),
-          lengthCm: row.lengthCm === null ? null : Number(row.lengthCm),
-          heightCm: row.heightCm === null ? null : Number(row.heightCm),
-          widthCm: row.widthCm === null ? null : Number(row.widthCm),
+          nameLength: toNullableNumber(row.nameLength),
+          descriptionLength: toNullableNumber(row.descriptionLength),
+          photosQuantity: toNullableNumber(row.photosQuantity),
+          weightG: toNullableNumber(row.weightG),
+          lengthCm: toNullableNumber(row.lengthCm),
+          heightCm: toNullableNumber(row.heightCm),
+          widthCm: toNullableNumber(row.widthCm),
         }),
       ),
-      pagination: {
-        page: filters.page,
-        limit: filters.limit,
-        totalItems,
-        totalPages: Math.ceil(totalItems / filters.limit),
-      },
+      pagination: buildPaginationMeta(filters.page, filters.limit, totalItems),
     };
   }
 }

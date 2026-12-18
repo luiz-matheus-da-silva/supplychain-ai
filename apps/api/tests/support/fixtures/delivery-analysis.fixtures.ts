@@ -16,6 +16,7 @@ export const deliveryMetrics: DeliveryMetrics = {
   onTimeDeliveredOrders: 80,
   lateDeliveredOrders: 20,
   lateDeliveryRate: 20,
+  averageDeliveryDays: 12.5,
 };
 
 // Métricas como o grafo as guarda no State: repositório + percentuais calculados em código.

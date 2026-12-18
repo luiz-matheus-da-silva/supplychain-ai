@@ -1,35 +1,36 @@
-
 import cors from '@fastify/cors';
-import Fastify, { type FastifyInstance } from 'fastify';
-
-import type { AnalyticsRepository } from '../../application/analytics/ports/analytics.repository.js';
-
-import { env } from '../../infrastructure/config/env.js';
-import { PostgresAnalyticsRepository } from '../../infrastructure/analytics/repositories/postgres-analytics.repository.js';
-
-import { createAnalyticsRoutes } from './routes/analytics.routes.js';
-import { createOrdersRoutes } from './routes/orders.routes.js';
-import { OrdersRepository } from '../../application/orders/ports/orders.repository.js';
-import { PostgresOrdersRepository } from '../../infrastructure/orders/repositories/postgres-orders.repository.js';
-import type { ProductsRepository } from '../../application/products/ports/products.repository.js';
-import { PostgresProductsRepository } from '../../infrastructure/products/repositories/postgres-products.repository.js';
-import { createProductsRoutes } from './routes/products.routes.js';
-import type {
-  SellersRepository,
-} from '../../application/sellers/ports/sellers.repository.js';
-
-import {
-  PostgresSellersRepository,
-} from '../../infrastructure/sellers/repositories/postgres-sellers.repository.js';
-
-import {
-  createSellersRoutes,
-} from './routes/sellers.routes.js';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
+import type { OpenAPIV3 } from 'openapi-types';
 
 import type { DeliveryAnalysisRunner } from '../../application/ai/use-cases/run-delivery-analysis.js';
-import { createLazyDeliveryAnalysisRunner } from '../../composition/delivery-analysis.composition.js';
-import { createAiRoutes } from './routes/ai.routes.js';
+import type { AnalyticsRepository } from '../../application/analytics/ports/analytics.repository.js';
+import type { OrdersRepository } from '../../application/orders/ports/orders.repository.js';
+import type { ProductsRepository } from '../../application/products/ports/products.repository.js';
+import type { SellersRepository } from '../../application/sellers/ports/sellers.repository.js';
 
+import { createLazyDeliveryAnalysisRunner } from '../../composition/delivery-analysis.composition.js';
+import { PostgresAnalyticsRepository } from '../../infrastructure/analytics/repositories/postgres-analytics.repository.js';
+import { env } from '../../infrastructure/config/env.js';
+import { PostgresOrdersRepository } from '../../infrastructure/orders/repositories/postgres-orders.repository.js';
+import { PostgresProductsRepository } from '../../infrastructure/products/repositories/postgres-products.repository.js';
+import { PostgresSellersRepository } from '../../infrastructure/sellers/repositories/postgres-sellers.repository.js';
+
+import { registerErrorHandling } from './errors/error-handler.js';
+import { openApiDocument } from './openapi/openapi.document.js';
+import { buildLoggerOptions } from './plugins/logger.js';
+import { generateRequestId, registerRequestIdHeader } from './plugins/request-id.js';
+import { createAiRoutes } from './routes/ai.routes.js';
+import { createAnalyticsRoutes } from './routes/analytics.routes.js';
+import { createOrdersRoutes } from './routes/orders.routes.js';
+import { createProductsRoutes } from './routes/products.routes.js';
+import { createSellersRoutes } from './routes/sellers.routes.js';
+
+/**
+ * Dependências da API. Todas são opcionais: em produção usamos as implementações
+ * PostgreSQL; em testes injetamos versões falsas (inversão de dependência).
+ */
 interface BuildAppOptions {
   analyticsRepository?: AnalyticsRepository;
   ordersRepository?: OrdersRepository;
@@ -37,29 +38,30 @@ interface BuildAppOptions {
   sellersRepository?: SellersRepository;
   /** Permite injetar um executor falso da análise de IA (útil em testes). */
   deliveryAnalysisRunner?: DeliveryAnalysisRunner;
+  /** Logger pronto (ex.: um pino gravando num array, para inspecionar logs num teste). */
+  loggerInstance?: FastifyBaseLogger;
 }
 
-export function buildApp(
-  options: BuildAppOptions = {},
-): FastifyInstance {
+export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
+  // `logger` (configuração) e `loggerInstance` (objeto pronto) são opções excludentes do Fastify.
+  const loggerConfig = options.loggerInstance
+    ? { loggerInstance: options.loggerInstance }
+    : { logger: buildLoggerOptions(env.NODE_ENV) };
+
   const app = Fastify({
-    logger: true,
+    ...loggerConfig,
+    // Correlation ID: reaproveita o x-request-id recebido ou gera um UUID.
+    // O Fastify inclui este id (`reqId`) em todos os logs da requisição.
+    genReqId: generateRequestId,
   });
 
-  const analyticsRepository =
-    options.analyticsRepository ??
-    new PostgresAnalyticsRepository();
+  registerRequestIdHeader(app);
+  registerErrorHandling(app);
 
-  const ordersRepository =
-    options.ordersRepository ??
-    new PostgresOrdersRepository();
-
-  const productsRepository =
-    options.productsRepository ??
-    new PostgresProductsRepository();
-
-  const sellersRepository =
-    options.sellersRepository ?? new PostgresSellersRepository();
+  const analyticsRepository = options.analyticsRepository ?? new PostgresAnalyticsRepository();
+  const ordersRepository = options.ordersRepository ?? new PostgresOrdersRepository();
+  const productsRepository = options.productsRepository ?? new PostgresProductsRepository();
+  const sellersRepository = options.sellersRepository ?? new PostgresSellersRepository();
 
   // Executor da análise de IA. Se nenhum for injetado, usamos a versão preguiçosa
   // da raiz de composição (só monta o Ollama quando o endpoint for chamado).
@@ -68,34 +70,30 @@ export function buildApp(
     : createLazyDeliveryAnalysisRunner(analyticsRepository);
 
   // POST é necessário para o endpoint de IA (o navegador faz preflight CORS).
-  app.register(cors, { origin: env.CORS_ORIGIN, methods: ['GET', 'POST'] });
-
-  app.get('/health', async () => {
-    return {
-      status: 'ok',
-      service: 'supplychain-api',
-    };
+  app.register(cors, {
+    origin: env.CORS_ORIGIN,
+    methods: ['GET', 'POST'],
+    // Deixa o frontend ler o id da requisição (útil para reportar erros).
+    exposedHeaders: ['x-request-id'],
   });
 
-  app.register(createAnalyticsRoutes(analyticsRepository), {
-    prefix: '/api',
+  // Documentação: JSON em /docs/json e interface Swagger UI em /docs.
+  app.register(swagger, {
+    mode: 'static',
+    specification: { document: openApiDocument as unknown as OpenAPIV3.Document },
   });
+  app.register(swaggerUi, { routePrefix: '/docs' });
 
-  app.register(createOrdersRoutes(ordersRepository), {
-    prefix: '/api',
-  });
+  app.get('/health', async () => ({
+    status: 'ok',
+    service: 'supplychain-api',
+  }));
 
-  app.register(createProductsRoutes(productsRepository), {
-    prefix: '/api',
-  });
-
-  app.register(createSellersRoutes(sellersRepository), {
-    prefix: '/api',
-  });
-
-  app.register(createAiRoutes(getDeliveryAnalysisRunner), {
-    prefix: '/api',
-  });
+  app.register(createAnalyticsRoutes(analyticsRepository), { prefix: '/api' });
+  app.register(createOrdersRoutes(ordersRepository), { prefix: '/api' });
+  app.register(createProductsRoutes(productsRepository), { prefix: '/api' });
+  app.register(createSellersRoutes(sellersRepository), { prefix: '/api' });
+  app.register(createAiRoutes(getDeliveryAnalysisRunner), { prefix: '/api' });
 
   return app;
 }

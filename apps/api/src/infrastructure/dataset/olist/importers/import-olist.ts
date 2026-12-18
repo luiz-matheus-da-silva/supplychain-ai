@@ -5,6 +5,7 @@ import type { AnyPgTable } from 'drizzle-orm/pg-core';
 
 import { env } from '../../../config/env.js';
 
+import type { DatasetImportCounts } from '../../../database/schema/dataset-imports.js';
 import { categoryTranslation } from '../../../database/schema/category-translation.js';
 import { customers } from '../../../database/schema/customers.js';
 import { orderItems } from '../../../database/schema/order-items.js';
@@ -14,6 +15,7 @@ import { products } from '../../../database/schema/products.js';
 import { reviews } from '../../../database/schema/reviews.js';
 import { sellers } from '../../../database/schema/sellers.js';
 
+import { PostgresImportHistory, type ImportHistory } from '../history/import-history.js';
 import { olistFiles } from '../manifest/olist-files.js';
 
 import { mapCategoryTranslation } from '../mappers/category-translation.mapper.js';
@@ -25,83 +27,181 @@ import { mapProduct } from '../mappers/product.mapper.js';
 import { mapReview } from '../mappers/review.mapper.js';
 import { mapSeller } from '../mappers/seller.mapper.js';
 
-import { importCsv } from './import-csv.js';
+import { importCsv, type ImportCsvResult } from './import-csv.js';
 import { importGeolocation } from './import-geolocation.js';
 
 export interface OlistImportResult {
-    startedAt: Date;
-    finishedAt: Date;
-    durationMs: number;
-    files: Awaited<ReturnType<typeof importCsv>>[];
+  importId: string;
+  startedAt: Date;
+  finishedAt: Date;
+  durationMs: number;
+  files: ImportCsvResult[];
 }
 
-export async function importOlistDataset(): Promise<OlistImportResult> {
-    const startedAt = new Date();
+export interface OlistImportOptions {
+  /** Pasta com os CSVs. Padrão: `DATASET_PATH` do ambiente. */
+  datasetPath?: string;
+  /** Onde gravar o histórico. Padrão: tabela `dataset_imports`. */
+  history?: ImportHistory;
+  /** Destino das mensagens de progresso. Padrão: console. Testes passam uma função vazia. */
+  log?: (message: string) => void;
+}
 
-    const datasetPath = path.resolve(process.cwd(), '../../', env.DATASET_PATH);
+/** Fonte e versão gravadas no histórico de cada execução. */
+const IMPORT_SOURCE = 'olist';
+const IMPORT_VERSION = 'brazilian-ecommerce';
 
-    const results: OlistImportResult['files'] = [];
+/** Descreve como importar um CSV. Adicionar um arquivo novo = adicionar uma entrada (OCP). */
+interface CsvImportStep<TTable extends AnyPgTable = AnyPgTable> {
+  label: string;
+  fileName: string;
+  table: TTable;
+  mapper: (record: Record<string, string>) => InferInsertModel<TTable>;
+}
 
-    console.log('====================================');
-    console.log('       SUPPLYCHAIN AI IMPORTER');
-    console.log('====================================');
+function step<TTable extends AnyPgTable>(config: CsvImportStep<TTable>): CsvImportStep {
+  return config as unknown as CsvImportStep;
+}
 
-    async function importFile<TTable extends AnyPgTable>(
-        name: string,
-        fileName: string,
-        table: TTable,
-        mapper: (record: Record<string, string>) => InferInsertModel<TTable>,
-    ): Promise<void> {
-        console.log(`\nImportando ${name}...`);
+/**
+ * A ORDEM IMPORTA: tabelas referenciadas (customers, sellers, products) vêm antes das
+ * que têm chave estrangeira para elas (orders, order_items, reviews...).
+ */
+const csvSteps: CsvImportStep[] = [
+  step({
+    label: 'Customers',
+    fileName: olistFiles.customers.fileName,
+    table: customers,
+    mapper: mapCustomer,
+  }),
+  step({
+    label: 'Sellers',
+    fileName: olistFiles.sellers.fileName,
+    table: sellers,
+    mapper: mapSeller,
+  }),
+  step({
+    label: 'Products',
+    fileName: olistFiles.products.fileName,
+    table: products,
+    mapper: mapProduct,
+  }),
+  step({
+    label: 'Category translation',
+    fileName: olistFiles.categoryTranslation.fileName,
+    table: categoryTranslation,
+    mapper: mapCategoryTranslation,
+  }),
+  step({
+    label: 'Orders',
+    fileName: olistFiles.orders.fileName,
+    table: orders,
+    mapper: mapOrder,
+  }),
+  step({
+    label: 'Order items',
+    fileName: olistFiles.orderItems.fileName,
+    table: orderItems,
+    mapper: mapOrderItem,
+  }),
+  step({
+    label: 'Payments',
+    fileName: olistFiles.payments.fileName,
+    table: payments,
+    mapper: mapPayment,
+  }),
+  step({
+    label: 'Reviews',
+    fileName: olistFiles.reviews.fileName,
+    table: reviews,
+    mapper: mapReview,
+  }),
+];
 
-        const result = await importCsv({
-            fileName,
-            datasetPath,
-            table,
-            mapper,
-        });
+function toCounts(files: ImportCsvResult[]): DatasetImportCounts {
+  return Object.fromEntries(
+    files.map((file) => [
+      file.fileName,
+      {
+        read: file.read,
+        inserted: file.inserted,
+        ignored: file.ignored,
+        rejected: file.rejected,
+      },
+    ]),
+  );
+}
 
-        results.push(result);
+function logFile(log: (message: string) => void, result: ImportCsvResult): void {
+  log(`Arquivo: ${result.fileName}`);
+  log(`Lidos: ${result.read}`);
+  log(`Inseridos: ${result.inserted}`);
+  log(`Ignorados (já existiam): ${result.ignored}`);
+  log(`Rejeitados: ${result.rejected}`);
+}
 
-        console.log(`Arquivo: ${result.fileName}`);
-        console.log(`Lidos: ${result.read}`);
-        console.log(`Inseridos: ${result.inserted}`);
-        console.log(`Ignorados: ${result.ignored}`);
+/**
+ * Importa o dataset Olist e registra o histórico da execução.
+ *
+ * Fluxo: registra o início -> importa arquivo por arquivo -> registra o fim.
+ * Se algo falhar, o histórico fica como `failed` com a mensagem do erro, e o erro
+ * continua subindo para quem chamou (o script de linha de comando).
+ */
+export async function importOlistDataset(
+  options: OlistImportOptions = {},
+): Promise<OlistImportResult> {
+  const log = options.log ?? ((message: string) => console.log(message));
+  const history = options.history ?? new PostgresImportHistory();
+  const datasetPath =
+    options.datasetPath ?? path.resolve(process.cwd(), '../../', env.DATASET_PATH);
+
+  const startedAt = new Date();
+  const importId = await history.start({ source: IMPORT_SOURCE, version: IMPORT_VERSION });
+  const files: ImportCsvResult[] = [];
+
+  log('====================================');
+  log('       SUPPLYCHAIN AI IMPORTER');
+  log('====================================');
+
+  try {
+    for (const csvStep of csvSteps) {
+      log(`\nImportando ${csvStep.label}...`);
+
+      const result = await importCsv({ ...csvStep, datasetPath });
+      files.push(result);
+      logFile(log, result);
     }
 
-    await importFile('Customers', olistFiles.customers.fileName, customers, mapCustomer);
-    await importFile('Sellers', olistFiles.sellers.fileName, sellers, mapSeller);
-    await importFile('Products', olistFiles.products.fileName, products, mapProduct);
-    await importFile(
-        'Category translation',
-        olistFiles.categoryTranslation.fileName,
-        categoryTranslation,
-        mapCategoryTranslation,
-    );
-    await importFile('Orders', olistFiles.orders.fileName, orders, mapOrder);
-    await importFile('Order items', olistFiles.orderItems.fileName, orderItems, mapOrderItem);
-    await importFile('Payments', olistFiles.payments.fileName, payments, mapPayment);
-    await importFile('Reviews', olistFiles.reviews.fileName, reviews, mapReview);
-    console.log('\nImportando Geolocation (transacional)...');
+    log('\nImportando Geolocation (transacional)...');
 
-    const geolocationResult = await importGeolocation(
-        olistFiles.geolocation.fileName,
-        datasetPath,
-    );
+    const geolocationResult = await importGeolocation(olistFiles.geolocation.fileName, datasetPath);
+    files.push(geolocationResult);
+    logFile(log, geolocationResult);
+  } catch (error) {
+    await history.finish(importId, {
+      status: 'failed',
+      counts: toCounts(files),
+      errorSummary: error instanceof Error ? error.message : String(error),
+    });
 
-    results.push(geolocationResult);
+    throw error;
+  }
 
-    console.log(`Arquivo: ${geolocationResult.fileName}`);
-    console.log(`Lidos: ${geolocationResult.read}`);
-    console.log(`Inseridos: ${geolocationResult.inserted}`);
-    console.log(`Ignorados: ${geolocationResult.ignored}`);
+  const samples = files.flatMap((file) => file.errorSamples);
 
-    const finishedAt = new Date();
+  await history.finish(importId, {
+    status: 'completed',
+    counts: toCounts(files),
+    ...(samples.length > 0 && { errorSummary: samples.join('\n') }),
+  });
 
-    return {
-        startedAt,
-        finishedAt,
-        durationMs: finishedAt.getTime() - startedAt.getTime(),
-        files: results,
-    };
+  const finishedAt = new Date();
+
+  return {
+    importId,
+    startedAt,
+    finishedAt,
+    durationMs: finishedAt.getTime() - startedAt.getTime(),
+    files,
+  };
 }

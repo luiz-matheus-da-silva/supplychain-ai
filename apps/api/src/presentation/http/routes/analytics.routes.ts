@@ -1,4 +1,3 @@
-
 import type { FastifyPluginAsync } from 'fastify';
 
 import type { AnalyticsRepository } from '../../../application/analytics/ports/analytics.repository.js';
@@ -8,53 +7,30 @@ import { GetDeliveryMetrics } from '../../../application/analytics/use-cases/get
 
 import { toAnalyticsDateFilter } from '../mappers/analytics-filter.mapper.js';
 import { analyticsQuerySchema } from '../schemas/analytics-query.schema.js';
+import { parseRequest } from '../validation/parse-request.js';
+
+const INVALID_QUERY = {
+  code: 'INVALID_QUERY',
+  message: 'Parâmetros de consulta inválidos.',
+};
 
 export function createAnalyticsRoutes(
   analyticsRepository: AnalyticsRepository,
 ): FastifyPluginAsync {
-  const getDashboardSummary = new GetDashboardSummary(
-    analyticsRepository,
-  );
-
-  const getDeliveryMetrics = new GetDeliveryMetrics(
-    analyticsRepository,
-  );
+  const getDashboardSummary = new GetDashboardSummary(analyticsRepository);
+  const getDeliveryMetrics = new GetDeliveryMetrics(analyticsRepository);
 
   return async (app) => {
-    app.get('/dashboard/summary', async (request, reply) => {
-      const parsed = analyticsQuerySchema.safeParse(request.query);
+    app.get('/dashboard/summary', async (request) => {
+      const query = parseRequest(analyticsQuerySchema, request.query, INVALID_QUERY);
 
-      if (!parsed.success) {
-        return reply.status(400).send({
-          error: 'INVALID_QUERY_PARAMETERS',
-          message: 'Os parâmetros de consulta são inválidos.',
-          details: parsed.error.issues,
-        });
-      }
-
-      const filters = toAnalyticsDateFilter(parsed.data);
-
-      const summary = await getDashboardSummary.execute(filters);
-
-      return reply.send(summary);
+      return getDashboardSummary.execute(toAnalyticsDateFilter(query));
     });
 
-    app.get('/deliveries/metrics', async (request, reply) => {
-      const parsed = analyticsQuerySchema.safeParse(request.query);
+    app.get('/deliveries/metrics', async (request) => {
+      const query = parseRequest(analyticsQuerySchema, request.query, INVALID_QUERY);
 
-      if (!parsed.success) {
-        return reply.status(400).send({
-          error: 'INVALID_QUERY_PARAMETERS',
-          message: 'Os parâmetros de consulta são inválidos.',
-          details: parsed.error.issues,
-        });
-      }
-
-      const filters = toAnalyticsDateFilter(parsed.data);
-
-      const metrics = await getDeliveryMetrics.execute(filters);
-
-      return reply.send(metrics);
+      return getDeliveryMetrics.execute(toAnalyticsDateFilter(query));
     });
   };
 }

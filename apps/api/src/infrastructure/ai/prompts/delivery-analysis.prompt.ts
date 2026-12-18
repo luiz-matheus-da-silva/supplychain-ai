@@ -43,6 +43,9 @@ As métricas disponíveis neste workflow são:
   o prazo estimado.
 - lateDeliveryRate: percentual de pedidos atrasados
   entre os pedidos entregues com datas válidas.
+- averageDeliveryDays: tempo médio, em dias, entre a compra
+  e a entrega ao cliente. Vale null quando não há dados;
+  nesse caso não trate null como 0 dias.
 - onTimeDeliveryRate: percentual de pedidos entregues dentro
   do prazo, sobre o mesmo conjunto de pedidos entregues.
   Vale null quando não há pedidos entregues. Nesse caso

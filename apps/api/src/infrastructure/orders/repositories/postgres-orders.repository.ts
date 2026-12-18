@@ -1,14 +1,27 @@
 
+import { buildPaginationMeta } from '../../../application/shared/pagination.js';
 import { pool } from '../../database/connection.js';
+import { SqlParams } from '../../database/sql-params.js';
 
 import type {
   OrderDetail,
   OrderFilters,
   OrderListItem,
+  OrderSortField,
   PaginatedOrders,
 } from '../../../application/orders/models/order.types.js';
 
 import type { OrdersRepository } from '../../../application/orders/ports/orders.repository.js';
+
+/**
+ * Colunas permitidas para ordenar. A chave é o nome exposto pela API; o valor é o SQL.
+ * Entrada do usuário só escolhe uma CHAVE desta lista, nunca vira texto de SQL.
+ */
+const ORDER_SORT_COLUMNS: Record<OrderSortField, string> = {
+  purchaseTimestamp: 'o.order_purchase_timestamp',
+  totalItemValue: 'COALESCE(items.total_item_value, 0)',
+  totalFreight: 'COALESCE(items.total_freight, 0)',
+};
 
 interface CountRow {
   total: number;
@@ -64,48 +77,36 @@ interface ReviewRow {
 
 export class PostgresOrdersRepository implements OrdersRepository {
   async list(filters: OrderFilters): Promise<PaginatedOrders> {
+    // Os filtros opcionais viram condições com marcadores $n (nunca texto concatenado).
+    const params = new SqlParams();
     const conditions: string[] = [];
-    const values: unknown[] = [];
-
-    const addFilter = (condition: string, value: unknown): void => {
-      values.push(value);
-      conditions.push(condition.replace('?', `$${values.length}`));
-    };
 
     if (filters.search) {
-      addFilter('o.order_id ILIKE ?', `%${filters.search}%`);
+      conditions.push(`o.order_id ILIKE ${params.add(`%${filters.search}%`)}`);
     }
 
     if (filters.status) {
-      addFilter('o.order_status = ?', filters.status);
+      conditions.push(`o.order_status = ${params.add(filters.status)}`);
     }
 
     if (filters.from) {
-      addFilter('o.order_purchase_timestamp >= ?', filters.from);
+      conditions.push(`o.order_purchase_timestamp >= ${params.add(filters.from)}`);
     }
 
     if (filters.to) {
-      addFilter('o.order_purchase_timestamp < ?', filters.to);
+      conditions.push(`o.order_purchase_timestamp < ${params.add(filters.to)}`);
     }
 
-    const whereClause = conditions.length
-      ? `WHERE ${conditions.join(' AND ')}`
-      : '';
+    const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    const countQuery = `
-      SELECT COUNT(*)::int AS total
-      FROM orders o
-      ${whereClause};
-    `;
+    const countValues = params.values;
 
-    const paginationValues = [...values];
-    const limitPosition = paginationValues.length + 1;
-    const offsetPosition = paginationValues.length + 2;
+    // Ordenação: a coluna vem de uma lista fixa (whitelist) e nunca da entrada do usuário.
+    const sortColumn = ORDER_SORT_COLUMNS[filters.sortBy ?? 'purchaseTimestamp'];
+    const sortDirection = filters.sortOrder === 'asc' ? 'ASC' : 'DESC';
 
-    paginationValues.push(
-      filters.limit,
-      (filters.page - 1) * filters.limit,
-    );
+    const limitPlaceholder = params.add(filters.limit);
+    const offsetPlaceholder = params.add((filters.page - 1) * filters.limit);
 
     const listQuery = `
       SELECT
@@ -134,33 +135,33 @@ export class PostgresOrdersRepository implements OrdersRepository {
       ${whereClause}
 
       ORDER BY
-        o.order_purchase_timestamp DESC NULLS LAST,
+        ${sortColumn} ${sortDirection} NULLS LAST,
         o.order_id DESC
 
-      LIMIT $${limitPosition}
-      OFFSET $${offsetPosition};
+      LIMIT ${limitPlaceholder}
+      OFFSET ${offsetPlaceholder};
     `;
 
     const [countResult, listResult] = await Promise.all([
-      pool.query<CountRow>(countQuery, values),
-      pool.query<OrderListRow>(listQuery, paginationValues),
+      pool.query<CountRow>(
+        `SELECT COUNT(*)::int AS total FROM orders o ${whereClause};`,
+        countValues,
+      ),
+      pool.query<OrderListRow>(listQuery, params.values),
     ]);
 
     const totalItems = countResult.rows[0]?.total ?? 0;
 
     return {
-      data: listResult.rows.map((row): OrderListItem => ({
-        ...row,
-        itemCount: Number(row.itemCount),
-        totalItemValue: Number(row.totalItemValue),
-        totalFreight: Number(row.totalFreight),
-      })),
-      pagination: {
-        page: filters.page,
-        limit: filters.limit,
-        totalItems,
-        totalPages: Math.ceil(totalItems / filters.limit),
-      },
+      data: listResult.rows.map(
+        (row): OrderListItem => ({
+          ...row,
+          itemCount: Number(row.itemCount),
+          totalItemValue: Number(row.totalItemValue),
+          totalFreight: Number(row.totalFreight),
+        }),
+      ),
+      pagination: buildPaginationMeta(filters.page, filters.limit, totalItems),
     };
   }
 

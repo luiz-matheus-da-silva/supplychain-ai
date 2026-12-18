@@ -1,5 +1,6 @@
 
 import { pool } from '../../database/connection.js';
+import { toUtcTimestamp } from '../../database/sql-params.js';
 
 import type { AnalyticsRepository } from '../../../application/analytics/ports/analytics.repository.js';
 
@@ -24,11 +25,12 @@ interface DeliveryMetricsRow {
     onTimeDeliveredOrders: number;
     lateDeliveredOrders: number;
     lateDeliveryRate: number;
+    averageDeliveryDays: number | null;
 }
 
 interface SqlFilter {
     whereClause: string;
-    values: Date[];
+    values: string[];
 }
 
 /**
@@ -44,10 +46,10 @@ function buildPurchaseDateFilter(
     filters: AnalyticsDateFilter,
 ): SqlFilter {
     const conditions: string[] = [];
-    const values: Date[] = [];
+    const values: string[] = [];
 
     if (filters.from) {
-        values.push(filters.from);
+        values.push(toUtcTimestamp(filters.from));
 
         conditions.push(
             `o.order_purchase_timestamp >= $${values.length}::timestamp`,
@@ -55,7 +57,7 @@ function buildPurchaseDateFilter(
     }
 
     if (filters.to) {
-        values.push(filters.to);
+        values.push(toUtcTimestamp(filters.to));
 
         conditions.push(
             `o.order_purchase_timestamp < $${values.length}::timestamp`,
@@ -223,7 +225,25 @@ export class PostgresAnalyticsRepository
             0
           ),
           2
-        )::float8 AS "lateDeliveryRate"
+        )::float8 AS "lateDeliveryRate",
+
+        -- Tempo de entrega: compra -> entrega ao cliente, em dias (86400 s = 1 dia).
+        -- Pedidos entregues ANTES da compra são dado inconsistente e ficam de fora.
+        ROUND(
+          (
+            AVG(
+              EXTRACT(
+                EPOCH FROM (
+                  o.order_delivered_customer_date - o.order_purchase_timestamp
+                )
+              ) / 86400
+            ) FILTER (
+              WHERE o.order_purchase_timestamp IS NOT NULL
+                AND o.order_delivered_customer_date >= o.order_purchase_timestamp
+            )
+          )::numeric,
+          2
+        )::float8 AS "averageDeliveryDays"
 
       FROM orders o
 
@@ -242,6 +262,7 @@ export class PostgresAnalyticsRepository
             onTimeDeliveredOrders: 0,
             lateDeliveredOrders: 0,
             lateDeliveryRate: 0,
+            averageDeliveryDays: null,
         };
     }
 }

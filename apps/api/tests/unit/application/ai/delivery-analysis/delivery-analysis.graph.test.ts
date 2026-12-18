@@ -58,6 +58,7 @@ describe('DeliveryAnalysisGraph', () => {
       onTimeDeliveredOrders: 36_224,
       lateDeliveredOrders: 4_009,
       lateDeliveryRate: 9.96,
+      averageDeliveryDays: 12.1,
     });
 
     const result = await graph.invoke({ request: deliveryRequest });
@@ -76,6 +77,7 @@ describe('DeliveryAnalysisGraph', () => {
       onTimeDeliveredOrders: 0,
       lateDeliveredOrders: 0,
       lateDeliveryRate: 0,
+      averageDeliveryDays: null,
     });
 
     const result = await graph.invoke({ request: deliveryRequest });

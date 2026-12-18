@@ -6,6 +6,7 @@ import type {
   DeliveryAnalysisReport,
   DeliveryAnalysisRunner,
 } from '#src/application/ai/use-cases/run-delivery-analysis.js';
+import { registerErrorHandling } from '#src/presentation/http/errors/error-handler.js';
 import { createAiRoutes } from '#src/presentation/http/routes/ai.routes.js';
 
 import {
@@ -20,10 +21,11 @@ const report: DeliveryAnalysisReport = {
 
 let app: FastifyInstance;
 
-// Monta um Fastify mínimo só com a rota de IA e um executor falso.
+// Monta um Fastify mínimo só com a rota de IA, o tratamento central de erros e um executor falso.
 // `inject` simula a requisição HTTP em memória: sem porta, sem banco, sem Ollama.
 async function buildTestApp(execute: DeliveryAnalysisRunner['execute']) {
   app = Fastify();
+  registerErrorHandling(app);
 
   await app.register(
     createAiRoutes(() => ({ execute })),
@@ -107,7 +109,8 @@ describe('POST /api/ai/delivery-analysis', () => {
     const response = await app.inject({ method: 'POST', url: '/api/ai/delivery-analysis' });
 
     expect(response.statusCode).toBe(503);
-    expect(response.json().error).toEqual({
+    // `requestId` acompanha todo erro da API; aqui só conferimos o que importa ao caso.
+    expect(response.json().error).toMatchObject({
       code: 'AI_NOT_CONFIGURED',
       message: 'OLLAMA_MODEL não foi configurado.',
     });

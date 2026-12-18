@@ -1,0 +1,94 @@
+# Pipeline de integração contínua.
+#
+# Roda a cada push na main e em todo pull request. Os jobs são independentes
+# (SRP): se o lint falhar, os testes ainda rodam e você vê todos os problemas
+# de uma vez, em vez de descobrir um por execução.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancela execuções antigas da mesma branch quando um novo push chega.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint e typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+
+  api-tests:
+    name: Testes da API
+    runs-on: ubuntu-latest
+    # PostgreSQL de verdade para os testes de integração das métricas (cenários
+    # controlados). O serviço só existe durante este job.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: supplychain
+          POSTGRES_USER: supplychain
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U supplychain -d supplychain"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Valores fictícios, só para o CI. Segredos reais nunca entram no repositório.
+      NODE_ENV: test
+      # No CI o banco TEM que existir: se faltar, os testes de integração falham em vez de serem pulados.
+      REQUIRE_TEST_DATABASE: 'true'
+      DATABASE_URL: postgresql://supplychain:ci_password@localhost:5432/supplychain
+      JWT_SECRET: ci-only-secret-not-used-in-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test --workspace apps/api
+
+  web-tests:
+    name: Testes do frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test --workspace apps/web
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:shared
+      - run: npm run build:api
+      - run: npm run build --workspace apps/web
