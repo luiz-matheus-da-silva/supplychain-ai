@@ -165,12 +165,43 @@ Isso ensina uma regra de projeto com LLMs:
 > **O schema garante o formato, não a verdade.** `withStructuredOutput` assegura
 > que `summary` é uma string, mas não que os números dentro dela estão certos.
 
-Formas de reduzir o risco (não implementadas ainda):
+Formas de reduzir o risco:
 
-- Calcular percentuais derivados no código (por exemplo, `onTimeRate`) e entregá-los
-  prontos ao modelo, em vez de pedir que ele faça a conta.
-- Validar depois da resposta: se um número do texto não bate com as métricas, rejeitar.
-- Exibir sempre as métricas oficiais junto da análise (a API já devolve as duas).
+- **Já implementado:** calcular percentuais derivados no código e entregá-los prontos
+  ao modelo, em vez de pedir que ele faça a conta. Veja a próxima seção.
+- Não implementado: validar depois da resposta. Se um número do texto não bate com as
+  métricas, rejeitar.
+- Já implementado: exibir sempre as métricas oficiais junto da análise (a API devolve
+  as duas).
+
+### Solução: `onTimeDeliveryRate` calculado no código
+
+O percentual agora nasce numa função pura,
+[`delivery-analysis.metrics.ts`](../../apps/api/src/application/ai/delivery-analysis/delivery-analysis.metrics.ts):
+
+```ts
+export function calculateOnTimeDeliveryRate(metrics) {
+  if (metrics.totalDeliveredOrders === 0) return null; // sem amostra, não é 0%
+
+  const ratio = metrics.onTimeDeliveredOrders / metrics.totalDeliveredOrders;
+  return Math.round(ratio * 10_000) / 100; // 2 casas decimais
+}
+```
+
+O nó `collect_delivery_metrics` chama `buildDeliveryAnalysisMetrics` logo depois do
+repositório. O resultado vai para o State, para o JSON enviado ao modelo e para a
+resposta HTTP, sempre com o mesmo valor. O prompt também manda o modelo copiar os
+percentuais recebidos, sem derivar outros.
+
+Por que `null` e não `0`? Se não há pedidos entregues, "0% no prazo" diria que todos
+atrasaram, o que é falso. `null` significa "não há dado", e o prompt avisa o modelo.
+
+Resultado numa chamada real (88.649 de 96.476 pedidos no prazo): o modelo passou a
+escrever `onTimeDeliveryRate: 91.89%`, igual ao valor calculado. Mesmo assim, ele ainda
+escreveu um "7,83%" que não existe, parecido com o número de pedidos atrasados (7.827).
+Ou seja: entregar o número pronto elimina a causa do erro que vimos, mas não garante
+que o texto livre esteja sempre certo. Por isso a validação pós-resposta continua sendo
+um próximo passo válido.
 
 ## Testando a rota sem servidor
 
@@ -195,7 +226,8 @@ A rota recebe um executor falso, então o teste não precisa de banco nem de Oll
 1. Chame o endpoint sem corpo e compare as métricas com `GET /api/deliveries/metrics`.
 2. Remova `OLLAMA_MODEL` do `.env`, reinicie a API e chame o endpoint. Qual status volta?
    Chame `GET /health` em seguida: a API continua de pé?
-3. Adicione `onTimeRate` às métricas (calculado no código) e ajuste o prompt para
-   usá-lo. A análise passa a acertar o percentual?
+3. Já existe `onTimeDeliveryRate`. Agora adicione outro percentual derivado, como a
+   participação de atrasos acima de 7 dias (calculado no código, com teste) e ajuste
+   o prompt para usá-lo. A análise acerta o percentual?
 
 Anterior: [07 - Próximos passos](07-proximos-passos.md). Próximo: [09 - LangGraph Studio](09-langgraph-studio.md).

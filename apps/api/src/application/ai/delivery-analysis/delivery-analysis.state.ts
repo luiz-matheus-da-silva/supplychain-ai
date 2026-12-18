@@ -1,10 +1,8 @@
 import { Annotation } from '@langchain/langgraph';
 
-import type {
-  AnalyticsDateFilter,
-  DeliveryMetrics,
-} from '../../analytics/models/analytics.types.js';
+import type { AnalyticsDateFilter } from '../../analytics/models/analytics.types.js';
 
+import type { DeliveryAnalysisMetrics } from './delivery-analysis.metrics.js';
 import type { DeliveryAnalysis } from './delivery-analysis.schema.js';
 
 export type DeliveryAnalysisStatus =
@@ -31,8 +29,9 @@ export const DeliveryAnalysisState = Annotation.Root({
   // Dados recebidos para executar a análise (o que o usuário pediu).
   request: Annotation<AnalyticsDateFilter>(),
 
-  // Indicadores calculados pelo repositório (preenchido pelo nó de coleta).
-  metrics: Annotation<DeliveryMetrics | null>({
+  // Indicadores do repositório + percentuais derivados calculados em código
+  // (preenchido pelo nó de coleta).
+  metrics: Annotation<DeliveryAnalysisMetrics | null>({
     value: (_, next) => next,
     default: () => null,
   }),
