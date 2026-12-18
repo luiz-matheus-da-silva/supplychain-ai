@@ -26,11 +26,17 @@ import {
   createSellersRoutes,
 } from './routes/sellers.routes.js';
 
+import type { DeliveryAnalysisRunner } from '../../application/ai/use-cases/run-delivery-analysis.js';
+import { createLazyDeliveryAnalysisRunner } from '../../composition/delivery-analysis.composition.js';
+import { createAiRoutes } from './routes/ai.routes.js';
+
 interface BuildAppOptions {
   analyticsRepository?: AnalyticsRepository;
   ordersRepository?: OrdersRepository;
   productsRepository?: ProductsRepository;
   sellersRepository?: SellersRepository;
+  /** Permite injetar um executor falso da análise de IA (útil em testes). */
+  deliveryAnalysisRunner?: DeliveryAnalysisRunner;
 }
 
 export function buildApp(
@@ -55,7 +61,14 @@ export function buildApp(
   const sellersRepository =
     options.sellersRepository ?? new PostgresSellersRepository();
 
-  app.register(cors, { origin: env.CORS_ORIGIN, methods: ['GET'] });
+  // Executor da análise de IA. Se nenhum for injetado, usamos a versão preguiçosa
+  // da raiz de composição (só monta o Ollama quando o endpoint for chamado).
+  const getDeliveryAnalysisRunner = options.deliveryAnalysisRunner
+    ? () => options.deliveryAnalysisRunner as DeliveryAnalysisRunner
+    : createLazyDeliveryAnalysisRunner(analyticsRepository);
+
+  // POST é necessário para o endpoint de IA (o navegador faz preflight CORS).
+  app.register(cors, { origin: env.CORS_ORIGIN, methods: ['GET', 'POST'] });
 
   app.get('/health', async () => {
     return {
@@ -77,6 +90,10 @@ export function buildApp(
   });
 
   app.register(createSellersRoutes(sellersRepository), {
+    prefix: '/api',
+  });
+
+  app.register(createAiRoutes(getDeliveryAnalysisRunner), {
     prefix: '/api',
   });
 

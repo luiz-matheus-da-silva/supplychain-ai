@@ -1,0 +1,126 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { AiServiceNotConfiguredError } from '#src/application/ai/errors.js';
+import type {
+  DeliveryAnalysisReport,
+  DeliveryAnalysisRunner,
+} from '#src/application/ai/use-cases/run-delivery-analysis.js';
+import { createAiRoutes } from '#src/presentation/http/routes/ai.routes.js';
+
+import {
+  deliveryAnalysis,
+  deliveryMetrics,
+} from '../../../support/fixtures/delivery-analysis.fixtures.js';
+
+const report: DeliveryAnalysisReport = {
+  metrics: deliveryMetrics,
+  analysis: deliveryAnalysis,
+};
+
+let app: FastifyInstance;
+
+// Monta um Fastify mínimo só com a rota de IA e um executor falso.
+// `inject` simula a requisição HTTP em memória: sem porta, sem banco, sem Ollama.
+async function buildTestApp(execute: DeliveryAnalysisRunner['execute']) {
+  app = Fastify();
+
+  await app.register(
+    createAiRoutes(() => ({ execute })),
+    { prefix: '/api' },
+  );
+  await app.ready();
+
+  return app;
+}
+
+afterEach(async () => {
+  await app.close();
+});
+
+describe('POST /api/ai/delivery-analysis', () => {
+  it('executa a análise com o período informado e devolve métricas e análise', async () => {
+    const execute = vi.fn<DeliveryAnalysisRunner['execute']>().mockResolvedValue(report);
+    await buildTestApp(execute);
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/ai/delivery-analysis',
+      payload: { from: '2026-01-01', to: '2026-01-31' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(JSON.parse(JSON.stringify(report)));
+
+    // `from` é inclusivo; `to` vira o início do dia seguinte (limite final exclusivo).
+    expect(execute).toHaveBeenCalledWith({
+      from: new Date('2026-01-01T00:00:00.000Z'),
+      to: new Date('2026-02-01T00:00:00.000Z'),
+    });
+  });
+
+  it('aceita requisição sem corpo e analisa todo o período', async () => {
+    const execute = vi.fn<DeliveryAnalysisRunner['execute']>().mockResolvedValue(report);
+    await buildTestApp(execute);
+
+    const response = await app.inject({ method: 'POST', url: '/api/ai/delivery-analysis' });
+
+    expect(response.statusCode).toBe(200);
+    expect(execute).toHaveBeenCalledWith({});
+  });
+
+  it('responde 400 e não executa o workflow quando a data é inválida', async () => {
+    const execute = vi.fn<DeliveryAnalysisRunner['execute']>();
+    await buildTestApp(execute);
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/ai/delivery-analysis',
+      payload: { from: '01/01/2026' },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.code).toBe('INVALID_BODY');
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('responde 400 quando a data inicial é posterior à final', async () => {
+    const execute = vi.fn<DeliveryAnalysisRunner['execute']>();
+    await buildTestApp(execute);
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/ai/delivery-analysis',
+      payload: { from: '2026-02-01', to: '2026-01-01' },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('responde 503 quando o modelo de IA não está configurado', async () => {
+    const execute = vi
+      .fn<DeliveryAnalysisRunner['execute']>()
+      .mockRejectedValue(new AiServiceNotConfiguredError('OLLAMA_MODEL não foi configurado.'));
+    await buildTestApp(execute);
+
+    const response = await app.inject({ method: 'POST', url: '/api/ai/delivery-analysis' });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json().error).toEqual({
+      code: 'AI_NOT_CONFIGURED',
+      message: 'OLLAMA_MODEL não foi configurado.',
+    });
+  });
+
+  it('responde 500 para erros inesperados', async () => {
+    const execute = vi
+      .fn<DeliveryAnalysisRunner['execute']>()
+      .mockRejectedValue(new Error('falha inesperada'));
+    await buildTestApp(execute);
+
+    const response = await app.inject({ method: 'POST', url: '/api/ai/delivery-analysis' });
+
+    expect(response.statusCode).toBe(500);
+  });
+});

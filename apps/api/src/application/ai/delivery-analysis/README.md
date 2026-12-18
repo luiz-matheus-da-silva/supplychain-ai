@@ -21,24 +21,24 @@ END
 
 ## Mapa dos arquivos
 
-| Arquivo | Camada | Papel |
-| --- | --- | --- |
-| `delivery-analysis.graph.ts` | application | Monta e compila o `StateGraph` |
-| `delivery-analysis.state.ts` | application | Declara o State (canais, reducers, defaults) |
-| `delivery-analysis.schema.ts` | application | Schema Zod do resultado da análise |
-| `nodes/collect-delivery-metrics.node.ts` | application | Nó que busca as métricas |
-| `nodes/analyze-delivery-metrics.node.ts` | application | Nó que pede a análise à IA |
-| `../ports/delivery-analysis-chain.port.ts` | application | Porta que a IA precisa cumprir |
-| `infrastructure/ai/prompts/delivery-analysis.prompt.ts` | infrastructure | Prompt do analista |
-| `infrastructure/ai/chains/delivery-analysis.chain.ts` | infrastructure | Cadeia prompt → modelo → saída estruturada |
-| `infrastructure/ai/ollama.client.ts` | infrastructure | Cliente do modelo local |
+| Arquivo                                                 | Camada         | Papel                                        |
+| ------------------------------------------------------- | -------------- | -------------------------------------------- |
+| `delivery-analysis.graph.ts`                            | application    | Monta e compila o `StateGraph`               |
+| `delivery-analysis.state.ts`                            | application    | Declara o State (canais, reducers, defaults) |
+| `delivery-analysis.schema.ts`                           | application    | Schema Zod do resultado da análise           |
+| `nodes/collect-delivery-metrics.node.ts`                | application    | Nó que busca as métricas                     |
+| `nodes/analyze-delivery-metrics.node.ts`                | application    | Nó que pede a análise à IA                   |
+| `../ports/delivery-analysis-chain.port.ts`              | application    | Porta que a IA precisa cumprir               |
+| `infrastructure/ai/prompts/delivery-analysis.prompt.ts` | infrastructure | Prompt do analista                           |
+| `infrastructure/ai/chains/delivery-analysis.chain.ts`   | infrastructure | Cadeia prompt → modelo → saída estruturada   |
+| `infrastructure/ai/ollama.client.ts`                    | infrastructure | Cliente do modelo local                      |
 
 ## Como usar
 
 ```ts
 const graph = createDeliveryAnalysisGraph({
   analyticsRepository, // implementação de AnalyticsRepository
-  chain,               // implementação de DeliveryAnalysisChain
+  chain, // implementação de DeliveryAnalysisChain
 });
 
 const result = await graph.invoke({

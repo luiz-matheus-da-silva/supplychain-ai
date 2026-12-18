@@ -27,10 +27,10 @@ obrigatório (`request`). O restante usa os `default` do capítulo 01.
 O valor devolvido é o **State final**, depois que todos os nós rodaram:
 
 ```ts
-result.metrics;  // preenchido pelo nó de coleta
+result.metrics; // preenchido pelo nó de coleta
 result.analysis; // preenchido pelo nó de análise
-result.status;   // 'completed'
-result.error;    // null
+result.status; // 'completed'
+result.error; // null
 ```
 
 ## O que acontece passo a passo

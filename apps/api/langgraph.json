@@ -1,0 +1,9 @@
+{
+  "node_version": "24",
+  "graphs": {
+    "delivery_analysis": {
+      "path": "./src/studio/delivery-analysis.studio.ts:graph",
+      "description": "Coleta métricas de entrega no PostgreSQL e gera um diagnóstico com o Ollama."
+    }
+  }
+}
