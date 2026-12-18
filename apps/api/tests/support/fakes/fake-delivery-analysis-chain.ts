@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
 import type { DeliveryAnalysisChain } from '#src/application/ai/ports/delivery-analysis-chain.port.js';
-import type { DeliveryAnalysis } from '#src/application/ai/delivery-analysis/delivery-analysis.schema.js';
+import type { DeliveryAnalysis } from '#src/application/ai/delivery-analysis/schemas/delivery-analysis.schema.js';
 
 /**
  * Cadeia falsa: não chama o Ollama, só devolve uma análise pronta.

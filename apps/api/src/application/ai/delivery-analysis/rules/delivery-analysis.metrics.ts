@@ -1,4 +1,4 @@
-import type { DeliveryMetrics } from '../../analytics/models/analytics.types.js';
+import type { DeliveryMetrics } from '../../../analytics/models/analytics.types.js';
 
 /**
  * Métricas entregues ao modelo de IA.

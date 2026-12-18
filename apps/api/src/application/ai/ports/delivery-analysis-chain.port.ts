@@ -1,4 +1,4 @@
-import type { DeliveryAnalysis } from '../delivery-analysis/delivery-analysis.schema.js';
+import type { DeliveryAnalysis } from '../delivery-analysis/schemas/delivery-analysis.schema.js';
 
 /**
  * Porta (contrato) da cadeia que gera a análise de entregas.

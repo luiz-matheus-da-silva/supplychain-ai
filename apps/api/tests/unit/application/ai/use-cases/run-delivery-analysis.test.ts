@@ -6,14 +6,14 @@ import {
   type DeliveryAnalysisGraph,
 } from '#src/application/ai/use-cases/run-delivery-analysis.js';
 
-import { createFakeAnalyticsRepository } from '../../../support/fakes/fake-analytics-repository.js';
-import { createFakeDeliveryAnalysisChain } from '../../../support/fakes/fake-delivery-analysis-chain.js';
+import { createFakeAnalyticsRepository } from '../../../../support/fakes/fake-analytics-repository.js';
+import { createFakeDeliveryAnalysisChain } from '../../../../support/fakes/fake-delivery-analysis-chain.js';
 import {
   deliveryAnalysis,
   deliveryAnalysisMetrics,
   deliveryMetrics,
   deliveryRequest,
-} from '../../../support/fixtures/delivery-analysis.fixtures.js';
+} from '../../../../support/fixtures/delivery-analysis.fixtures.js';
 
 describe('RunDeliveryAnalysis', () => {
   it('executa o grafo e devolve apenas métricas e análise', async () => {

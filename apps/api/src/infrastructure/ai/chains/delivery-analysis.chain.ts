@@ -1,6 +1,6 @@
 import type { ChatOllama } from '@langchain/ollama';
 
-import { DeliveryAnalysisSchema } from '../../../application/ai/delivery-analysis/delivery-analysis.schema.js';
+import { DeliveryAnalysisSchema } from '../../../application/ai/delivery-analysis/schemas/delivery-analysis.schema.js';
 import { deliveryAnalysisPrompt } from '../prompts/delivery-analysis.prompt.js';
 
 /**

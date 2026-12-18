@@ -1,5 +1,5 @@
 import type { AnalyticsRepository } from '../../../analytics/ports/analytics.repository.js';
-import { buildDeliveryAnalysisMetrics } from '../delivery-analysis.metrics.js';
+import { buildDeliveryAnalysisMetrics } from '../rules/delivery-analysis.metrics.js';
 import type { DeliveryAnalysisStateType } from '../delivery-analysis.state.js';
 
 /**

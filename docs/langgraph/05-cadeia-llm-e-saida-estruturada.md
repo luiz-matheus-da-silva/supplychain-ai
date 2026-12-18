@@ -44,7 +44,7 @@ const analysis = await chain.invoke({ metrics: JSON.stringify(metrics) });
 O modelo gera texto. Sem validação, um campo poderia vir faltando, com outro
 nome ou com um valor inventado (por exemplo, `riskLevel: "muito alto"`).
 O schema
-([`delivery-analysis.schema.ts`](../../apps/api/src/application/ai/delivery-analysis/delivery-analysis.schema.ts))
+([`delivery-analysis.schema.ts`](../../apps/api/src/application/ai/delivery-analysis/schemas/delivery-analysis.schema.ts))
 define o contrato:
 
 ```ts

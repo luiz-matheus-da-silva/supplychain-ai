@@ -1,6 +1,6 @@
 import type { DeliveryMetrics } from '#src/application/analytics/models/analytics.types.js';
-import type { DeliveryAnalysisMetrics } from '#src/application/ai/delivery-analysis/delivery-analysis.metrics.js';
-import type { DeliveryAnalysis } from '#src/application/ai/delivery-analysis/delivery-analysis.schema.js';
+import type { DeliveryAnalysisMetrics } from '#src/application/ai/delivery-analysis/rules/delivery-analysis.metrics.js';
+import type { DeliveryAnalysis } from '#src/application/ai/delivery-analysis/schemas/delivery-analysis.schema.js';
 
 // Dados de exemplo compartilhados pelos testes de análise de entregas.
 // Ficam em um lugar só para que mudanças no contrato apareçam em um único ponto.

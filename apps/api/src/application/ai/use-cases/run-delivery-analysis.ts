@@ -1,7 +1,7 @@
 import type { AnalyticsDateFilter } from '../../analytics/models/analytics.types.js';
 import type { createDeliveryAnalysisGraph } from '../delivery-analysis/delivery-analysis.graph.js';
-import type { DeliveryAnalysisMetrics } from '../delivery-analysis/delivery-analysis.metrics.js';
-import type { DeliveryAnalysis } from '../delivery-analysis/delivery-analysis.schema.js';
+import type { DeliveryAnalysisMetrics } from '../delivery-analysis/rules/delivery-analysis.metrics.js';
+import type { DeliveryAnalysis } from '../delivery-analysis/schemas/delivery-analysis.schema.js';
 
 /** O que o chamador (ex.: a rota HTTP) recebe ao final da análise. */
 export interface DeliveryAnalysisReport {

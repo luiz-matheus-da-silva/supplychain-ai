@@ -177,7 +177,7 @@ Formas de reduzir o risco:
 ### Solução: `onTimeDeliveryRate` calculado no código
 
 O percentual agora nasce numa função pura,
-[`delivery-analysis.metrics.ts`](../../apps/api/src/application/ai/delivery-analysis/delivery-analysis.metrics.ts):
+[`delivery-analysis.metrics.ts`](../../apps/api/src/application/ai/delivery-analysis/rules/delivery-analysis.metrics.ts):
 
 ```ts
 export function calculateOnTimeDeliveryRate(metrics) {

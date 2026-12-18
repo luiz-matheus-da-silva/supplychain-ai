@@ -1,7 +1,7 @@
 import { createOllamaClient } from '../../infrastructure/ai/ollama.client.js';
 import { createDeliveryAnalysisChain } from '../../infrastructure/ai/chains/delivery-analysis.chain.js';
-import { buildDeliveryAnalysisMetrics } from '../../application/ai/delivery-analysis/delivery-analysis.metrics.js';
-import { DeliveryAnalysisSchema } from '../../application/ai/delivery-analysis/delivery-analysis.schema.js';
+import { buildDeliveryAnalysisMetrics } from '../../application/ai/delivery-analysis/rules/delivery-analysis.metrics.js';
+import { DeliveryAnalysisSchema } from '../../application/ai/delivery-analysis/schemas/delivery-analysis.schema.js';
 import { runCli } from '../shared/run-cli.js';
 
 // Teste de fumaça: executa a cadeia real (Ollama) com métricas simuladas.

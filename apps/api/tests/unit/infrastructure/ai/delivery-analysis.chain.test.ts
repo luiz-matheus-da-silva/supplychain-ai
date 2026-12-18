@@ -3,7 +3,7 @@ import type { ChatPromptValueInterface } from '@langchain/core/prompt_values';
 import { RunnableLambda } from '@langchain/core/runnables';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DeliveryAnalysisSchema } from '#src/application/ai/delivery-analysis/delivery-analysis.schema.js';
+import { DeliveryAnalysisSchema } from '#src/application/ai/delivery-analysis/schemas/delivery-analysis.schema.js';
 import { createDeliveryAnalysisChain } from '#src/infrastructure/ai/chains/delivery-analysis.chain.js';
 
 import {

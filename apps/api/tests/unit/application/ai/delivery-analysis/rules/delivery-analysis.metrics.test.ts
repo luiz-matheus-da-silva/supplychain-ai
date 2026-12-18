@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDeliveryAnalysisMetrics,
   calculateOnTimeDeliveryRate,
-} from '#src/application/ai/delivery-analysis/delivery-analysis.metrics.js';
+} from '#src/application/ai/delivery-analysis/rules/delivery-analysis.metrics.js';
 
-import { deliveryMetrics } from '../../../../support/fixtures/delivery-analysis.fixtures.js';
+import { deliveryMetrics } from '../../../../../support/fixtures/delivery-analysis.fixtures.js';
 
 describe('calculateOnTimeDeliveryRate', () => {
   it('calcula o percentual de entregas no prazo', () => {

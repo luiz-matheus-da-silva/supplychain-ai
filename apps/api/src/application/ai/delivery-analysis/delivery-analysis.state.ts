@@ -2,8 +2,8 @@ import { Annotation } from '@langchain/langgraph';
 
 import type { AnalyticsDateFilter } from '../../analytics/models/analytics.types.js';
 
-import type { DeliveryAnalysisMetrics } from './delivery-analysis.metrics.js';
-import type { DeliveryAnalysis } from './delivery-analysis.schema.js';
+import type { DeliveryAnalysisMetrics } from './rules/delivery-analysis.metrics.js';
+import type { DeliveryAnalysis } from './schemas/delivery-analysis.schema.js';
 
 export type DeliveryAnalysisStatus =
   | 'pending'
