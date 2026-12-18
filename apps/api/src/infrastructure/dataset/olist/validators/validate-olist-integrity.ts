@@ -1,4 +1,3 @@
-
 import { readCsvRows } from '../csv/read-csv-rows.js';
 
 interface IntegrityIssue {
@@ -15,16 +14,11 @@ interface IntegrityResult {
 
 const MAX_EXAMPLES = 10;
 
-async function loadKeys(
-  filePath: string,
-  fields: string[],
-): Promise<Set<string>> {
+async function loadKeys(filePath: string, fields: string[]): Promise<Set<string>> {
   const keys = new Set<string>();
 
   for await (const record of readCsvRows(filePath)) {
-    const values = fields.map(
-      (field) => record[field]?.trim() ?? '',
-    );
+    const values = fields.map((field) => record[field]?.trim() ?? '');
 
     if (values.some((value) => !value)) {
       continue;
@@ -87,9 +81,7 @@ async function validateUniqueKey(
   for await (const record of readCsvRows(filePath)) {
     total++;
 
-    const values = fields.map(
-      (field) => record[field]?.trim() ?? '',
-    );
+    const values = fields.map((field) => record[field]?.trim() ?? '');
 
     if (values.some((value) => !value)) {
       invalid++;
@@ -130,10 +122,6 @@ async function validateUniqueKey(
   };
 }
 
-export {
-  loadKeys,
-  validateForeignKey,
-  validateUniqueKey,
-};
+export { loadKeys, validateForeignKey, validateUniqueKey };
 
 export type { IntegrityResult };

@@ -9,6 +9,7 @@ async function importOlist(): Promise<void> {
   const totalRead = result.files.reduce((total, file) => total + file.read, 0);
   const totalInserted = result.files.reduce((total, file) => total + file.inserted, 0);
   const totalIgnored = result.files.reduce((total, file) => total + file.ignored, 0);
+  const totalRejected = result.files.reduce((total, file) => total + file.rejected, 0);
 
   console.log('\n====================================');
   console.log('       IMPORTAÇÃO FINALIZADA');
@@ -17,7 +18,9 @@ async function importOlist(): Promise<void> {
   console.log(`Arquivos processados: ${result.files.length}`);
   console.log(`Total lido: ${totalRead}`);
   console.log(`Total inserido: ${totalInserted}`);
-  console.log(`Total ignorado: ${totalIgnored}`);
+  console.log(`Total ignorado (já existia): ${totalIgnored}`);
+  console.log(`Total rejeitado: ${totalRejected}`);
+  console.log(`Histórico gravado em dataset_imports (id ${result.importId}).`);
   console.log(`Duração: ${result.durationMs} ms`);
 }
 

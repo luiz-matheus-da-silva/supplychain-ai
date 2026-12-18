@@ -1,35 +1,25 @@
-
 import { z } from 'zod';
 
 // Converte campos numéricos vazios em null.
 // Os demais valores são convertidos para número.
-const nullableInteger = z.preprocess(
-  (value) => {
-    if (value === '' || value === null || value === undefined) {
-      return null;
-    }
+const nullableInteger = z.preprocess((value) => {
+  if (value === '' || value === null || value === undefined) {
+    return null;
+  }
 
-    return Number(value);
-  },
-  z.number().int().nonnegative().nullable(),
-);
+  return Number(value);
+}, z.number().int().nonnegative().nullable());
 
-const nullableString = z.preprocess(
-  (value) => {
-    if (value === '' || value === undefined) {
-      return null;
-    }
+const nullableString = z.preprocess((value) => {
+  if (value === '' || value === undefined) {
+    return null;
+  }
 
-    return value;
-  },
-  z.string().trim().nullable(),
-);
+  return value;
+}, z.string().trim().nullable());
 
 export const productSchema = z.object({
-  product_id: z
-    .string()
-    .trim()
-    .min(1, 'product_id é obrigatório.'),
+  product_id: z.string().trim().min(1, 'product_id é obrigatório.'),
 
   product_category_name: nullableString,
 
