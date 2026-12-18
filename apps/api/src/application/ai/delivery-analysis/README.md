@@ -28,7 +28,6 @@ END
 | `delivery-analysis.schema.ts` | application | Schema Zod do resultado da análise |
 | `nodes/collect-delivery-metrics.node.ts` | application | Nó que busca as métricas |
 | `nodes/analyze-delivery-metrics.node.ts` | application | Nó que pede a análise à IA |
-| `delivery-analysis.graph.test.ts` | application | Teste do grafo com dependências falsas |
 | `../ports/delivery-analysis-chain.port.ts` | application | Porta que a IA precisa cumprir |
 | `infrastructure/ai/prompts/delivery-analysis.prompt.ts` | infrastructure | Prompt do analista |
 | `infrastructure/ai/chains/delivery-analysis.chain.ts` | infrastructure | Cadeia prompt → modelo → saída estruturada |
@@ -57,4 +56,4 @@ Testes: `npm test --workspace apps/api`.
 1. Crie `nodes/<nome>.node.ts` com uma fábrica `createXxxNode(dependencias)`.
 2. Se o nó precisar de um campo novo, declare-o em `delivery-analysis.state.ts`.
 3. Registre o nó e as arestas em `delivery-analysis.graph.ts`.
-4. Escreva um teste em `delivery-analysis.graph.test.ts` com dublês para as dependências.
+4. Escreva um teste em `apps/api/tests/unit/application/ai/delivery-analysis/` usando os dublês de `tests/support/fakes/`.

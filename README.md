@@ -228,8 +228,11 @@ O grafo ainda **não é exposto por uma rota HTTP**. Hoje ele é executado pelo 
 
 ## Testes e qualidade
 
-- Testes unitários do backend com Vitest (`npm test --workspace apps/api`). Os testes
-  usam repositórios e cadeias falsos, então não precisam de banco nem de Ollama.
+- Testes unitários do backend com Vitest (`npm test --workspace apps/api`), em
+  `apps/api/tests/`, espelhando a estrutura de `src/`. Dublês reutilizáveis ficam em
+  `tests/support/fakes/` e dados de exemplo em `tests/support/fixtures/`. Os testes
+  não precisam de banco nem de Ollama. O typecheck (`npm run typecheck --workspace apps/api`)
+  também cobre a pasta `tests/`.
 - Testes do frontend em `apps/web/src/test` (`npm test --workspace apps/web`).
 - Tipos: `npm run typecheck`.
 - Estilo: Prettier (`.prettierrc.json`) e oxlint (`.oxlintrc.json`).

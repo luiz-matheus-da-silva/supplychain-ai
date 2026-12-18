@@ -1,0 +1,11 @@
+{
+  // Herda as regras de tipagem do projeto (strict, NodeNext, etc.).
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // Os testes importam de src/ e de tests/, então a raiz comum é apps/api.
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["../src/**/*.ts", "./**/*.ts"],
+  "exclude": ["../node_modules", "../dist"]
+}

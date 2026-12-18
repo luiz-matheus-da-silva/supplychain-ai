@@ -1,4 +1,3 @@
-
 import path from 'node:path';
 
 import { resolveDatasetPath } from '../../infrastructure/dataset/olist/manifest/dataset-path.js';
@@ -15,10 +14,7 @@ interface ReviewRecord {
 async function main(): Promise<void> {
   const datasetPath = resolveDatasetPath();
 
-  const filePath = path.join(
-    datasetPath,
-    olistFiles.reviews.fileName,
-  );
+  const filePath = path.join(datasetPath, olistFiles.reviews.fileName);
 
   const reviews = new Map<string, ReviewRecord[]>();
 
@@ -64,13 +60,9 @@ async function main(): Promise<void> {
     duplicatedIds++;
     extraOccurrences += records.length - 1;
 
-    const signatures = new Set(
-      records.map((record) => record.signature),
-    );
+    const signatures = new Set(records.map((record) => record.signature));
 
-    const orderIds = new Set(
-      records.map((record) => record.orderId),
-    );
+    const orderIds = new Set(records.map((record) => record.orderId));
 
     if (signatures.size === 1) {
       exactDuplicateGroups++;
@@ -109,18 +101,12 @@ async function main(): Promise<void> {
     console.log(`\nReview ID: ${example.reviewId}`);
 
     for (const record of example.records) {
-      console.log(
-        `  Linha ${record.row} | Pedido: ${record.orderId}`,
-      );
+      console.log(`  Linha ${record.row} | Pedido: ${record.orderId}`);
     }
 
-    const signatures = new Set(
-      example.records.map((record) => record.signature),
-    );
+    const signatures = new Set(example.records.map((record) => record.signature));
 
-    console.log(
-      `  Registros diferentes: ${signatures.size}`,
-    );
+    console.log(`  Registros diferentes: ${signatures.size}`);
   }
 }
 

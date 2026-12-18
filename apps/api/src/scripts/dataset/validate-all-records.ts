@@ -1,4 +1,3 @@
-
 import path from 'node:path';
 import { z } from 'zod';
 
@@ -87,10 +86,7 @@ async function main(): Promise<void> {
 
     console.log(`\n--- ${dataset.name} ---`);
 
-    const result = await validateCsvRows(
-      filePath,
-      dataset.schema,
-    );
+    const result = await validateCsvRows(filePath, dataset.schema);
 
     totalRecords += result.totalRecords;
     totalValid += result.validRecords;
@@ -107,9 +103,7 @@ async function main(): Promise<void> {
     }
 
     if (result.invalidRecords > result.errors.length) {
-      console.log(
-        `\nMais ${result.invalidRecords - result.errors.length} erros não exibidos.`,
-      );
+      console.log(`\nMais ${result.invalidRecords - result.errors.length} erros não exibidos.`);
     }
   }
 
