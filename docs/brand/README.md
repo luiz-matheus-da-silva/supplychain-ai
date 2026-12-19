@@ -21,36 +21,52 @@ Para refazer o recorte: `python docs/brand/extract-mark.py <imagem> <pasta-de-sa
 ## Paleta
 
 A paleta é uma **escala de tons por família**, não cinco cores usadas a 100%. O brilho máximo
-fica para o que importa; o resto desce por degraus. Os cinco papéis da marca estão em negrito.
+fica para o que importa; o resto desce por degraus. As superfícies são o **azul-marinho do
+símbolo** (matiz ~220°), e não um cinza neutro: a primeira versão, com Slate Void `#090D16` e
+Obsidian Slate `#0F172A`, era escura demais e os degraus quase não se distinguiam.
 
-| Família   | Degraus (hex)                                                                                                                                                                                                      |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Slate     | **950 `#090D16` Slate Void** · **900 `#0F172A` Obsidian Slate** · 850 `#141D31` · 800 `#1B2740` · 700 `#2A3A57` · 600 `#566784` · 400 `#8B9BB5` · 300 `#B4C0D4` · 200 `#DCE3EE` · **50 `#F8FAFC` Crisp Alabaster** |
-| Ciano     | 400 `#38BDF8` · **500 `#0EA5E9` Signal Cyan**                                                                                                                                                                      |
-| Esmeralda | **500 `#10B981` Ledger Emerald**                                                                                                                                                                                   |
+| Família | Degraus (hex)                                                                                                                                                                                                                      |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Navy    | 950 `#0C1526` sidebar · 900 `#101B2F` canvas · 850 `#17243B` cards · 800 `#1E2D49` elevado · 700 `#2C3E5E` borda · 600 `#5D7196` borda de campo · 400 `#9FB0CC` · 300 `#C3D0E4` · 200 `#E6EDF7` · **50 `#F8FAFC` Crisp Alabaster** |
+| Ciano   | 400 `#38BDF8` · **500 `#0EA5E9` Signal Cyan**                                                                                                                                                                                      |
+| Estados | esmeralda `#25C19A` (Ledger Emerald, um passo mais frio) · vermelho `#EC5B5F` · âmbar `#E0A82E`                                                                                                                                    |
 
-Os degraus ficam como variáveis (`--slate-*`, `--cyan-*`, `--emerald-500`) em
-`apps/web/src/index.css`, e os tokens do shadcn (`--background`, `--card`, `--primary`...) apontam
-para eles no tema `.dark`. Nenhuma tela usa hex solto.
+Os degraus ficam como variáveis (`--navy-*`, `--cyan-*`, `--emerald-500`, `--red-500`,
+`--amber-500`) em `apps/web/src/index.css`, e os tokens do shadcn (`--background`, `--card`,
+`--primary`...) apontam para eles no tema `.dark`. Nenhuma tela usa hex solto.
+
+### Validação das cores de estado
+
+Ciano, vermelho e esmeralda são as três cores que aparecem juntas em gráficos (atraso × no
+prazo). Rodadas no validador da skill `dataviz`, no escuro, contra o card `#17243B`:
+
+| Verificação                        | Resultado                                                        |
+| ---------------------------------- | ---------------------------------------------------------------- |
+| Separação para daltonismo (deutan) | 8,4 (meta ≥ 8). Com o esmeralda original `#10B981` caía para 5,3 |
+| Separação para visão normal        | 31 (mínimo 15)                                                   |
+| Contraste contra a superfície      | todas ≥ 3:1                                                      |
+| Faixa de luminosidade              | **fora**: o esmeralda fica em L 0,725 (faixa 0,48 a 0,70)        |
+
+O esmeralda saiu da faixa de propósito: ele também é texto (6,8:1 no card) e precisa de brilho.
+Mesmo assim os gráficos nunca dependem só da cor: cada parte leva rótulo com número, ícone ou
+espaço de 2 px entre os segmentos.
 
 ### Hierarquia por tom
 
-| Papel                                         | Degrau                                              | Contraste (sobre Obsidian) |
-| --------------------------------------------- | --------------------------------------------------- | -------------------------- |
-| Títulos e KPIs                                | Alabaster 50                                        | 17:1                       |
-| Texto do corpo                                | Slate 200                                           | 13,8:1                     |
-| Texto secundário                              | Slate 400                                           | 6,3:1                      |
-| Canvas / cards / sidebar                      | Void 950 / Obsidian 900 / 900                       |                            |
-| Elevado (popover, hover, cabeçalho de tabela) | Slate 850                                           |                            |
-| Borda / borda de campo                        | Slate 800 / Slate 600                               | 1,3:1 / 3,1:1              |
-| Ação e rota ativa                             | Ciano 500 (botão) · tinta de 15% + ciano 400 (menu) | 6,4:1                      |
-| No prazo                                      | Esmeralda 500                                       | 7,0:1                      |
-| Atraso · ressalva · informação                | `#E87979` · `#E8B84A` · `#5BB8F0`                   | 6,3 a 9,7:1                |
+| Papel                                         | Degrau                                           | Contraste (sobre o card) |
+| --------------------------------------------- | ------------------------------------------------ | ------------------------ |
+| Títulos e KPIs                                | Alabaster 50                                     | 15:1                     |
+| Texto do corpo                                | Navy 200                                         | 13,2:1                   |
+| Texto secundário                              | Navy 400                                         | 7,1:1                    |
+| Canvas / cards / sidebar                      | Navy 900 / 850 / 950                             |                          |
+| Elevado (popover, hover, cabeçalho de tabela) | Navy 800                                         |                          |
+| Borda de campo                                | Navy 600                                         | 3,2:1                    |
+| Ação e rota ativa                             | Ciano 500 (botão) · tinta 15% + ciano 400 (menu) | 5,6:1 e 7,3:1            |
+| No prazo · atraso · ressalva · informação     | `#25C19A` · `#EC5B5F` · `#E0A82E` · `#38BDF8`    | 4,6 a 7,3:1              |
 
 Regras: preenchimento de cor entra como **tinta** (10 a 25%), e só botão usa o tom cheio. Texto
-sobre ciano ou esmeralda sólido usa Slate Void (7:1); branco sobre ciano daria 2,8:1. Os estados
-intermediários do pedido (faturado, em processamento, aprovado) usam tons frios da mesma família,
-sem matizes novos.
+sobre ciano sólido usa Navy 950 (6,6:1); branco sobre ciano daria 2,8:1. Os estados intermediários
+do pedido (faturado, em processamento, aprovado) usam tons frios da mesma família, sem matizes novos.
 
 ### Fora do escopo desta entrega
 

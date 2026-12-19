@@ -105,27 +105,33 @@
  * Paleta da marca (logo SupplyChainAI), organizada em ESCALAS de tom. Uma paleta não é cinco
  * cores a 100%: o brilho máximo fica para o que importa e o resto desce por degraus.
  *
- * Os cinco papéis da marca estão marcados com (marca); o resto são degraus da mesma família.
+ * A família de superfícies é o azul-marinho do símbolo (matiz ~220°), não um cinza neutro:
+ * os degraus são claros o bastante para separar canvas, card e elemento elevado sem exigir
+ * borda grossa. Os papéis da marca (Signal Cyan, Ledger Emerald, Crisp Alabaster) seguem nos
+ * mesmos lugares; Slate Void e Obsidian Slate, escuros demais, viraram os degraus 950 e 900.
  */
 :root {
-    /* Slate: superfícies, bordas e texto. Do mais escuro ao mais claro. */
-    --slate-950: #090d16; /* (marca) Slate Void: canvas */
-    --slate-900: #0f172a; /* (marca) Obsidian Slate: cards e sidebar */
-    --slate-850: #141d31; /* elevado: popover, hover, cabeçalho de tabela */
-    --slate-800: #1b2740; /* bordas e superfícies secundárias */
-    --slate-700: #2a3a57; /* borda em destaque */
-    --slate-600: #566784; /* borda de campo de formulário (3:1) */
-    --slate-400: #8b9bb5; /* texto secundário */
-    --slate-300: #b4c0d4; /* texto da sidebar */
-    --slate-200: #dce3ee; /* texto do corpo */
-    --slate-50: #f8fafc; /* (marca) Crisp Alabaster: títulos e KPIs */
+    /* Navy: superfícies, bordas e texto. Do mais escuro ao mais claro. */
+    --navy-950: #0c1526; /* sidebar */
+    --navy-900: #101b2f; /* canvas */
+    --navy-850: #17243b; /* cards e painéis */
+    --navy-800: #1e2d49; /* elevado: popover, hover, cabeçalho de tabela, controles */
+    --navy-700: #2c3e5e; /* bordas */
+    --navy-600: #5d7196; /* borda de campo de formulário (3:1) */
+    --navy-400: #9fb0cc; /* texto secundário */
+    --navy-300: #c3d0e4; /* texto da sidebar */
+    --navy-200: #e6edf7; /* texto do corpo */
+    --navy-50: #f8fafc; /* (marca) Crisp Alabaster: títulos e KPIs */
 
     /* Ciano: IA, fluxo e ação. */
     --cyan-400: #38bdf8;
     --cyan-500: #0ea5e9; /* (marca) Signal Cyan */
 
-    /* Esmeralda: eficiência, no prazo. */
-    --emerald-500: #10b981; /* (marca) Ledger Emerald */
+    /* Estados. Validados em conjunto no escuro (ciano, vermelho, esmeralda): separação para
+     * daltonismo (deutan) 8,4 e para visão normal 31, contra a cor de card. */
+    --emerald-500: #25c19a; /* (marca) Ledger Emerald, um passo mais frio para se separar do vermelho */
+    --red-500: #ec5b5f;
+    --amber-500: #e0a82e;
 }
 
 /*
@@ -133,50 +139,50 @@
  * âmbar = ressalva sobre o dado, ciano = IA e ação.
  *
  * Hierarquia por tom, não por contraste máximo:
- *   Alabaster (títulos e KPIs) > slate-200 (corpo) > slate-400 (secundário).
+ *   Alabaster (títulos e KPIs) > navy-200 (corpo) > navy-400 (secundário).
  * Preenchimentos de cor usam o tom cheio só em botão; o resto entra como tinta (10 a 25%).
- * Texto sobre ciano e esmeralda sólidos usa Slate Void (7:1); branco sobre ciano daria 2,8:1.
+ * Texto sobre ciano sólido usa o navy mais escuro (6,6:1); branco sobre ciano daria 2,8:1.
  */
 .dark {
     color-scheme: dark;
-    --background: var(--slate-950);
-    --foreground: var(--slate-200);
-    --card: var(--slate-900);
-    --card-foreground: var(--slate-200);
-    --popover: var(--slate-850);
-    --popover-foreground: var(--slate-200);
+    --background: var(--navy-900);
+    --foreground: var(--navy-200);
+    --card: var(--navy-850);
+    --card-foreground: var(--navy-200);
+    --popover: var(--navy-800);
+    --popover-foreground: var(--navy-200);
     --primary: var(--cyan-500);
-    --primary-foreground: var(--slate-950);
-    --secondary: var(--slate-800);
-    --secondary-foreground: var(--slate-200);
-    --muted: var(--slate-850);
-    --muted-foreground: var(--slate-400);
-    --accent: var(--slate-800);
-    --accent-foreground: var(--slate-50);
-    --destructive: #e87979;
+    --primary-foreground: var(--navy-950);
+    --secondary: var(--navy-800);
+    --secondary-foreground: var(--navy-200);
+    --muted: var(--navy-800);
+    --muted-foreground: var(--navy-400);
+    --accent: var(--navy-800);
+    --accent-foreground: var(--navy-50);
+    --destructive: var(--red-500);
     --success: var(--emerald-500);
-    --warning: #e8b84a;
-    --info: #5bb8f0;
-    --border: var(--slate-800);
-    --input: var(--slate-600);
+    --warning: var(--amber-500);
+    --info: var(--cyan-400);
+    --border: var(--navy-700);
+    --input: var(--navy-600);
     --ring: var(--cyan-500);
     --chart-1: var(--cyan-500);
     --chart-2: var(--emerald-500);
-    --chart-3: #e87979;
-    --chart-4: #e8b84a;
-    --chart-5: var(--slate-600);
-    --sidebar: var(--slate-900);
-    --sidebar-foreground: var(--slate-300);
+    --chart-3: var(--red-500);
+    --chart-4: var(--amber-500);
+    --chart-5: var(--navy-600);
+    --sidebar: var(--navy-950);
+    --sidebar-foreground: var(--navy-300);
     --sidebar-primary: var(--cyan-400);
-    --sidebar-primary-foreground: var(--slate-950);
-    --sidebar-accent: var(--slate-800);
-    --sidebar-accent-foreground: var(--slate-50);
-    --sidebar-border: var(--slate-800);
+    --sidebar-primary-foreground: var(--navy-950);
+    --sidebar-accent: var(--navy-800);
+    --sidebar-accent-foreground: var(--navy-50);
+    --sidebar-border: var(--navy-700);
     --sidebar-ring: var(--cyan-500);
     /* Estados intermediários do pedido: tons frios da própria família, sem matizes novos. */
-    --status-invoiced: #9aa9f0;
-    --status-processing: #62c3c0;
-    --status-approved: #7fb5e8;
+    --status-invoiced: #8fa8f0;
+    --status-processing: #6fc3d6;
+    --status-approved: #8fb4f5;
 }
 
 @layer base {
@@ -202,7 +208,7 @@
   .dark h1,
   .dark h2,
   .dark [data-slot='card-title'] {
-    color: var(--slate-50);
+    color: var(--navy-50);
   }
 
   [data-slot='table-head'] {
