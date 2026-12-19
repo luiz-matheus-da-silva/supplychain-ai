@@ -11,6 +11,11 @@ export interface SeedItem {
   /** UF do vendedor (padrão SP). Vale só na primeira vez que o vendedor aparece. */
   sellerState?: string;
   productId?: string;
+  /**
+   * Categoria do produto (padrão "cama_mesa_banho"; `null` = produto sem categoria). Vale só na
+   * primeira vez que o produto aparece.
+   */
+  category?: string | null;
   price: number;
   freight: number;
 }
@@ -64,9 +69,9 @@ export async function seedOrder(pool: Pool, order: SeedOrder): Promise<void> {
       [sellerId, item.sellerState ?? 'SP'],
     );
     await pool.query(
-      `INSERT INTO products (product_id, product_category_name) VALUES ($1, 'cama_mesa_banho')
+      `INSERT INTO products (product_id, product_category_name) VALUES ($1, $2)
        ON CONFLICT DO NOTHING`,
-      [productId],
+      [productId, item.category === undefined ? 'cama_mesa_banho' : item.category],
     );
     await pool.query(
       `INSERT INTO order_items (order_id, order_item_id, product_id, seller_id, price, freight_value)
