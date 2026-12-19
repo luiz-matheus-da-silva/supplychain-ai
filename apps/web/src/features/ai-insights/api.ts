@@ -101,6 +101,7 @@ const sellerReportSchema = z.object({
 export type DeliveryReport = z.infer<typeof deliveryReportSchema>;
 export type DeliveryBreakdowns = z.infer<typeof deliveryBreakdownsSchema>;
 export type DeliveryBreakdown = z.infer<typeof deliveryBreakdownSchema>;
+export type DeliveryGroup = z.infer<typeof deliveryGroupSchema>;
 export type SellerReport = z.infer<typeof sellerReportSchema>;
 
 export interface Period {

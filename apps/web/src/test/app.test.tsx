@@ -455,6 +455,36 @@ describe('AI Insights', () => {
     expect(screen.getByText(/30 ficaram abaixo da amostra mínima/)).toBeInTheDocument();
   });
 
+  it('ordena as recomendações da mais urgente para a menos urgente e rotula a origem de cada bloco', async () => {
+    mockApi({
+      '/api/ai/delivery-analysis': () => ({
+        body: {
+          ...fixtures.deliveryReport,
+          analysis: {
+            ...fixtures.deliveryReport.analysis,
+            recommendations: [
+              { priority: 'low', action: 'Revisar no próximo ciclo', rationale: 'Baixa urgência.' },
+              { priority: 'high', action: 'Investigar AL agora', rationale: 'Maior desvio.' },
+            ],
+          },
+        },
+      }),
+    });
+    renderApp('/ai-insights');
+
+    await run();
+
+    const items = await screen.findAllByRole('listitem');
+    const texts = items.map((item) => item.textContent ?? '');
+    expect(texts.findIndex((t) => t.includes('Investigar AL agora'))).toBeLessThan(
+      texts.findIndex((t) => t.includes('Revisar no próximo ciclo')),
+    );
+    expect(screen.getByText('Prioridade alta')).toBeInTheDocument();
+    // O que a aplicação calculou e o que o modelo interpretou aparecem rotulados.
+    expect(screen.getByText(/calculadas pela aplicação/)).toBeInTheDocument();
+    expect(screen.getByText(/feita pelo modelo local/)).toBeInTheDocument();
+  });
+
   it('não mostra recortes quando a amostra é insuficiente', async () => {
     mockApi({
       '/api/ai/delivery-analysis': () => ({

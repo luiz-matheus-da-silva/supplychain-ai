@@ -1,7 +1,23 @@
-import { Loader2, Play } from 'lucide-react';
+import {
+  ChartNoAxesCombined,
+  CircleCheck,
+  Clock,
+  Loader2,
+  PackageCheck,
+  Play,
+  ReceiptText,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldQuestionMark,
+  ShieldX,
+  Star,
+  Store,
+  TimerOff,
+  Truck,
+  Wallet,
+} from 'lucide-react';
 import { useState } from 'react';
 
-import type { LedgerLine } from '@/components/shared/ledger';
 import { PageHeader } from '@/components/shared/page-header';
 import { PeriodFilter } from '@/components/shared/period-filter';
 import { Badge } from '@/components/ui/badge';
@@ -20,8 +36,9 @@ import {
   formatPeriod,
 } from '@/lib/format';
 
-import { AnalysisError, AnalysisReport } from './analysis-report';
+import { AnalysisError, AnalysisReport, ReportSkeleton, type Level } from './analysis-report';
 import { DeliveryBreakdownsSection } from './delivery-breakdowns';
+import { OnTimeLateBar, ScoreBar, type Kpi } from './report-parts';
 import {
   useDeliveryAnalysis,
   useSellerAnalysis,
@@ -29,23 +46,45 @@ import {
   type SellerReport,
 } from './api';
 
-const RISK_LABELS = { low: 'Risco baixo', moderate: 'Risco moderado', high: 'Risco alto' };
-const PERFORMANCE_LABELS = {
-  low: 'Desempenho baixo',
-  moderate: 'Desempenho moderado',
-  high: 'Desempenho alto',
-  undetermined: 'Desempenho indeterminado',
+const RISK_LEVELS: Record<'low' | 'moderate' | 'high', Level> = {
+  low: { tone: 'good', icon: ShieldCheck, label: 'Risco baixo' },
+  moderate: { tone: 'warn', icon: ShieldAlert, label: 'Risco moderado' },
+  high: { tone: 'bad', icon: ShieldX, label: 'Risco alto' },
 };
 
-function deliveryLines({ metrics }: DeliveryReport): LedgerLine[] {
+const PERFORMANCE_LEVELS: Record<'low' | 'moderate' | 'high' | 'undetermined', Level> = {
+  high: { tone: 'good', icon: ShieldCheck, label: 'Desempenho alto' },
+  moderate: { tone: 'warn', icon: ShieldAlert, label: 'Desempenho moderado' },
+  low: { tone: 'bad', icon: ShieldX, label: 'Desempenho baixo' },
+  undetermined: { tone: 'neutral', icon: ShieldQuestionMark, label: 'Desempenho indeterminado' },
+};
+
+function deliveryKpis({ metrics }: DeliveryReport): Kpi[] {
   return [
-    { label: 'Pedidos entregues', value: formatInteger(metrics.totalDeliveredOrders) },
-    { label: 'Entregues no prazo', value: formatInteger(metrics.onTimeDeliveredOrders) },
-    { label: 'Entregues com atraso', value: formatInteger(metrics.lateDeliveredOrders) },
-    { label: 'Taxa de atraso', value: formatPercent(metrics.lateDeliveryRate) },
-    { label: 'Taxa no prazo', value: formatPercent(metrics.onTimeDeliveryRate) },
+    {
+      label: 'Pedidos entregues',
+      icon: PackageCheck,
+      tone: 'info',
+      value: formatInteger(metrics.totalDeliveredOrders),
+    },
+    {
+      label: 'Taxa de atraso',
+      icon: TimerOff,
+      tone: 'bad',
+      value: formatPercent(metrics.lateDeliveryRate),
+      visual: (
+        <OnTimeLateBar onTime={metrics.onTimeDeliveredOrders} late={metrics.lateDeliveredOrders} />
+      ),
+    },
+    {
+      label: 'Taxa no prazo',
+      icon: CircleCheck,
+      tone: 'good',
+      value: formatPercent(metrics.onTimeDeliveryRate),
+    },
     {
       label: 'Tempo médio de entrega',
+      icon: Clock,
       value:
         metrics.averageDeliveryDays === null
           ? MISSING
@@ -54,17 +93,40 @@ function deliveryLines({ metrics }: DeliveryReport): LedgerLine[] {
   ];
 }
 
-function sellerLines({ metrics }: SellerReport): LedgerLine[] {
+function sellerKpis({ metrics }: SellerReport): Kpi[] {
+  const onTime = metrics.eligibleDeliveredOrders - metrics.lateDeliveredOrders;
   return [
-    { label: 'Pedidos', value: formatInteger(metrics.totalOrders) },
-    { label: 'Itens', value: formatInteger(metrics.totalItems) },
-    { label: 'Receita de itens', value: formatCurrency(metrics.totalItemRevenue) },
-    { label: 'Pedidos elegíveis ao atraso', value: formatInteger(metrics.eligibleDeliveredOrders) },
-    { label: 'Taxa de atraso', value: formatPercent(metrics.lateDeliveryRate) },
+    {
+      label: 'Pedidos',
+      icon: ReceiptText,
+      tone: 'info',
+      value: formatInteger(metrics.totalOrders),
+      hint: `${formatInteger(metrics.totalItems)} itens`,
+    },
+    {
+      label: 'Receita de itens',
+      icon: Wallet,
+      tone: 'info',
+      value: formatCurrency(metrics.totalItemRevenue),
+    },
+    {
+      label: 'Taxa de atraso',
+      icon: TimerOff,
+      tone: 'bad',
+      value: formatPercent(metrics.lateDeliveryRate),
+      hint: `${formatInteger(metrics.eligibleDeliveredOrders)} pedidos elegíveis ao atraso`,
+      visual: <OnTimeLateBar onTime={onTime} late={metrics.lateDeliveredOrders} />,
+    },
     {
       label: 'Nota média',
+      icon: Star,
+      tone: 'warn',
       value: formatNumber(metrics.averageReviewScore),
       hint: `${formatInteger(metrics.reviewCount)} avaliações (a avaliação pertence ao pedido)`,
+      visual:
+        metrics.averageReviewScore === null ? null : (
+          <ScoreBar score={metrics.averageReviewScore} />
+        ),
     },
   ];
 }
@@ -86,7 +148,10 @@ function DeliveryTab({ from, to }: { from?: string | undefined; to?: string | un
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Delivery Intelligence</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Truck aria-hidden className="size-4 text-info" />
+            Delivery Intelligence
+          </CardTitle>
           <CardDescription>
             Análise de padrões de prazo e atraso nas entregas. Período: {formatPeriod(from, to)}.
           </CardDescription>
@@ -99,18 +164,24 @@ function DeliveryTab({ from, to }: { from?: string | undefined; to?: string | un
           {analysis.isPending && <RunningNotice />}
         </CardContent>
       </Card>
+      {analysis.isPending && <ReportSkeleton />}
       {analysis.isError && (
         <AnalysisError error={analysis.error} onRetry={() => analysis.mutate({ from, to })} />
       )}
-      {report && (
+      {report && !analysis.isPending && (
         <AnalysisReport
           sufficiency={report.sufficiency}
           degraded={report.degraded}
           analysis={report.analysis}
-          {...(report.analysis && { levelLabel: RISK_LABELS[report.analysis.riskLevel] })}
-          metricLines={deliveryLines(report)}
-          evidenceExtras={
-            report.breakdowns && <DeliveryBreakdownsSection breakdowns={report.breakdowns} />
+          level={report.analysis ? RISK_LEVELS[report.analysis.riskLevel] : undefined}
+          kpis={deliveryKpis(report)}
+          charts={
+            report.breakdowns && (
+              <DeliveryBreakdownsSection
+                breakdowns={report.breakdowns}
+                nationalRate={report.metrics.lateDeliveryRate}
+              />
+            )
           }
           insufficientText="Há poucos pedidos entregues no período para uma conclusão responsável, então o modelo não foi chamado."
         />
@@ -130,7 +201,10 @@ function SellerTab({ from, to }: { from?: string | undefined; to?: string | unde
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Seller Intelligence</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Store aria-hidden className="size-4 text-info" />
+            Seller Intelligence
+          </CardTitle>
           <CardDescription>
             Análise do desempenho operacional de um vendedor. Período: {formatPeriod(from, to)}.
           </CardDescription>
@@ -159,16 +233,15 @@ function SellerTab({ from, to }: { from?: string | undefined; to?: string | unde
           {analysis.isPending && <RunningNotice />}
         </CardContent>
       </Card>
+      {analysis.isPending && <ReportSkeleton />}
       {analysis.isError && <AnalysisError error={analysis.error} onRetry={run} />}
-      {report && (
+      {report && !analysis.isPending && (
         <AnalysisReport
           sufficiency={report.sufficiency}
           degraded={report.degraded}
           analysis={report.analysis}
-          {...(report.analysis && {
-            levelLabel: PERFORMANCE_LABELS[report.analysis.performanceLevel],
-          })}
-          metricLines={sellerLines(report)}
+          level={report.analysis ? PERFORMANCE_LEVELS[report.analysis.performanceLevel] : undefined}
+          kpis={sellerKpis(report)}
           insufficientText="O vendedor tem poucos pedidos no período para uma conclusão responsável, então o modelo não foi chamado."
         />
       )}
@@ -191,9 +264,18 @@ export function AiInsightsPage() {
 
       <Tabs defaultValue="delivery">
         <TabsList className="h-auto! flex-wrap">
-          <TabsTrigger value="delivery">Delivery Intelligence</TabsTrigger>
-          <TabsTrigger value="seller">Seller Intelligence</TabsTrigger>
-          <TabsTrigger value="demand">Demand Intelligence</TabsTrigger>
+          <TabsTrigger value="delivery">
+            <Truck aria-hidden />
+            Delivery Intelligence
+          </TabsTrigger>
+          <TabsTrigger value="seller">
+            <Store aria-hidden />
+            Seller Intelligence
+          </TabsTrigger>
+          <TabsTrigger value="demand">
+            <ChartNoAxesCombined aria-hidden />
+            Demand Intelligence
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="delivery" className="space-y-4">
           <DeliveryTab from={from} to={to} />

@@ -1,10 +1,30 @@
-import { CircleAlert, Info, TriangleAlert } from 'lucide-react';
+import {
+  BrainCircuit,
+  Calculator,
+  ChevronRight,
+  ChevronUp,
+  ChevronsUp,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  CircleX,
+  Info,
+  Lightbulb,
+  ListChecks,
+  ScanSearch,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { Ledger, type LedgerLine } from '@/components/shared/ledger';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+
+import { IconTile, KpiGrid, Panel, SourceLabel, type Kpi } from './report-parts';
+import { TONE_BADGE, type Tone } from './tone';
 
 type Sufficiency = {
   status: 'sufficient' | 'limited' | 'insufficient';
@@ -12,7 +32,8 @@ type Sufficiency = {
 };
 
 type Finding = { title: string; description: string; evidence: string };
-type Recommendation = { priority: 'low' | 'medium' | 'high'; action: string; rationale: string };
+type Priority = 'low' | 'medium' | 'high';
+type Recommendation = { priority: Priority; action: string; rationale: string };
 
 interface Analysis {
   summary: string;
@@ -21,147 +42,244 @@ interface Analysis {
   limitations: string[];
 }
 
-const SUFFICIENCY_LABELS: Record<Sufficiency['status'], string> = {
-  sufficient: 'Amostra suficiente',
-  limited: 'Amostra limitada',
-  insufficient: 'Amostra insuficiente',
+/** Nível apurado pelo modelo, já traduzido para tom, ícone e rótulo pela tela. */
+export interface Level {
+  tone: Tone;
+  icon: LucideIcon;
+  label: string;
+}
+
+const SUFFICIENCY: Record<Sufficiency['status'], { label: string; tone: Tone; icon: LucideIcon }> =
+  {
+    sufficient: { label: 'Amostra suficiente', tone: 'good', icon: CircleCheck },
+    limited: { label: 'Amostra limitada', tone: 'warn', icon: CircleAlert },
+    insufficient: { label: 'Amostra insuficiente', tone: 'bad', icon: CircleX },
+  };
+
+const PRIORITY: Record<Priority, { label: string; tone: Tone; icon: LucideIcon; order: number }> = {
+  high: { label: 'Prioridade alta', tone: 'warn', icon: ChevronsUp, order: 0 },
+  medium: { label: 'Prioridade média', tone: 'info', icon: ChevronUp, order: 1 },
+  low: { label: 'Prioridade baixa', tone: 'neutral', icon: ChevronDown, order: 2 },
 };
 
-const PRIORITY_LABELS: Record<Recommendation['priority'], string> = {
-  high: 'Prioridade alta',
-  medium: 'Prioridade média',
-  low: 'Prioridade baixa',
-};
-
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+function ToneBadge({
+  tone,
+  icon: Icon,
+  children,
+}: {
+  tone: Tone;
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
   return (
-    <section className="grid gap-2 py-4 md:grid-cols-[1fr_3fr]">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      <div className="space-y-3 text-sm">{children}</div>
-    </section>
+    <Badge variant="outline" className={cn('h-6 gap-1.5 px-2.5', TONE_BADGE[tone])}>
+      <Icon aria-hidden />
+      {children}
+    </Badge>
+  );
+}
+
+function SampleStatus({ sufficiency }: { sufficiency: Sufficiency }) {
+  const { label, tone, icon } = SUFFICIENCY[sufficiency.status];
+  return (
+    <div className="space-y-2">
+      <ToneBadge tone={tone} icon={icon}>
+        {label}
+      </ToneBadge>
+      {sufficiency.reasons.length > 0 && (
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          {sufficiency.reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Verdict({ level, summary }: { level?: Level | undefined; summary: string }) {
+  return (
+    <Card>
+      <CardContent className="flex gap-4">
+        <IconTile
+          icon={level?.icon ?? BrainCircuit}
+          tone={level?.tone ?? 'info'}
+          className="hidden size-12 rounded-xl sm:grid [&>svg]:size-6"
+        />
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold">Resultado</h2>
+            {level && (
+              <ToneBadge tone={level.tone} icon={level.icon}>
+                {level.label}
+              </ToneBadge>
+            )}
+          </div>
+          <p className="max-w-prose text-base leading-relaxed text-foreground">{summary}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function Findings({ findings }: { findings: Finding[] }) {
+  return (
+    <Panel title="Achados" icon={ScanSearch}>
+      <ul className="grid gap-3 lg:grid-cols-2">
+        {findings.map((finding) => (
+          <li key={finding.title} className="space-y-2 rounded-xl border bg-card p-4">
+            <p className="flex items-center gap-2 font-medium text-foreground">
+              <IconTile icon={ScanSearch} tone="info" className="size-6" />
+              {finding.title}
+            </p>
+            <p className="text-muted-foreground">{finding.description}</p>
+            <p className="text-xs">
+              <span className="text-muted-foreground">Evidência: </span>
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">
+                {finding.evidence}
+              </code>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function Recommendations({ items }: { items: Recommendation[] }) {
+  // Do mais urgente para o menos urgente; a ordem original desempata.
+  const sorted = [...items].sort((a, b) => PRIORITY[a.priority].order - PRIORITY[b.priority].order);
+
+  return (
+    <Panel title="Recomendações" icon={ListChecks}>
+      <ol className="space-y-3">
+        {sorted.map((item) => {
+          const priority = PRIORITY[item.priority];
+          return (
+            <li key={item.action} className="flex gap-3 rounded-xl border bg-card p-4">
+              <IconTile icon={Lightbulb} tone={priority.tone} />
+              <div className="min-w-0 space-y-1">
+                <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
+                  {item.action}
+                  <ToneBadge tone={priority.tone} icon={priority.icon}>
+                    {priority.label}
+                  </ToneBadge>
+                </p>
+                <p className="text-muted-foreground">{item.rationale}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </Panel>
+  );
+}
+
+function Limitations({ items }: { items: string[] }) {
+  return (
+    <details className="group rounded-xl border bg-card px-4 py-3 text-sm">
+      <summary className="flex cursor-pointer items-center gap-2 font-medium outline-none select-none focus-visible:ring-2 focus-visible:ring-ring">
+        <IconTile icon={Info} tone="warn" className="size-6" />
+        Limitações da análise
+        <ChevronRight
+          aria-hidden
+          className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-90"
+        />
+      </summary>
+      {items.length > 0 ? (
+        <ul className="list-disc space-y-1 pt-3 pl-9 text-muted-foreground">
+          {items.map((limitation) => (
+            <li key={limitation}>{limitation}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="pt-3 pl-9 text-muted-foreground">O modelo não registrou limitações.</p>
+      )}
+    </details>
+  );
+}
+
+/** Estrutura do relatório enquanto o modelo local trabalha, para a tela não pular depois. */
+export function ReportSkeleton() {
+  return (
+    <div aria-hidden className="space-y-4">
+      <Skeleton className="h-28 w-full rounded-xl" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((index) => (
+          <Skeleton key={index} className="h-28 rounded-xl" />
+        ))}
+      </div>
+      <Skeleton className="h-64 w-full rounded-xl" />
+    </div>
   );
 }
 
 /**
- * Resultado de uma análise de IA. Os números vêm das métricas calculadas pela aplicação
- * (`metricLines`); o texto do modelo aparece separado, como interpretação.
+ * Resultado de uma análise de IA. Dois blocos com origem diferente e rotulada: o que a aplicação
+ * calculou (amostra, indicadores, gráficos) e o que o modelo interpretou (resultado, achados,
+ * recomendações). O texto do modelo nunca aparece como se fosse número calculado.
  */
 export function AnalysisReport({
   sufficiency,
   degraded,
   analysis,
-  levelLabel,
-  metricLines,
-  evidenceExtras,
+  level,
+  kpis,
+  charts,
   insufficientText,
 }: {
   sufficiency: Sufficiency;
   degraded: { reason: string } | null;
   analysis: Analysis | null;
-  /** Ex.: "Risco moderado". Só existe quando há análise. */
-  levelLabel?: string;
-  metricLines: LedgerLine[];
-  /** Seções calculadas pela aplicação que complementam as evidências (ex.: recortes). Vêm antes da IA. */
-  evidenceExtras?: ReactNode;
+  level?: Level | undefined;
+  kpis: Kpi[];
+  /** Gráficos calculados pela aplicação (ex.: recortes). Vêm antes da interpretação. */
+  charts?: ReactNode;
   insufficientText: string;
 }) {
   return (
-    <Card>
-      <CardContent className="divide-y divide-dashed">
-        <Section title="Amostra">
-          <Badge variant={sufficiency.status === 'sufficient' ? 'secondary' : 'outline'}>
-            {SUFFICIENCY_LABELS[sufficiency.status]}
-          </Badge>
-          {sufficiency.reasons.length > 0 && (
-            <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-              {sufficiency.reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
+    <div className="space-y-4">
+      <SampleStatus sufficiency={sufficiency} />
+
+      {analysis && <Verdict level={level} summary={analysis.summary} />}
+
+      {degraded && (
+        <Alert variant="warning">
+          <TriangleAlert />
+          <AlertTitle>Análise não concluída</AlertTitle>
+          <AlertDescription>{degraded.reason}</AlertDescription>
+        </Alert>
+      )}
+
+      {!degraded && !analysis && (
+        <Alert variant="info">
+          <Info />
+          <AlertTitle>Sem interpretação</AlertTitle>
+          <AlertDescription>{insufficientText}</AlertDescription>
+        </Alert>
+      )}
+
+      <section className="space-y-2">
+        <h2 className="sr-only">Evidências numéricas</h2>
+        <SourceLabel icon={Calculator}>
+          Evidências numéricas · calculadas pela aplicação
+        </SourceLabel>
+        <KpiGrid items={kpis} />
+      </section>
+
+      {charts}
+
+      {analysis && (
+        <section className="space-y-3">
+          <SourceLabel icon={BrainCircuit}>Interpretação · feita pelo modelo local</SourceLabel>
+          {analysis.findings.length > 0 && <Findings findings={analysis.findings} />}
+          {analysis.recommendations.length > 0 && (
+            <Recommendations items={analysis.recommendations} />
           )}
-        </Section>
-
-        <Section title="Evidências numéricas">
-          <Ledger lines={metricLines} />
-        </Section>
-
-        {evidenceExtras}
-
-        {degraded && (
-          <Section title="Interpretação por IA">
-            <Alert variant="warning">
-              <TriangleAlert />
-              <AlertTitle>Análise não concluída</AlertTitle>
-              <AlertDescription>{degraded.reason}</AlertDescription>
-            </Alert>
-          </Section>
-        )}
-
-        {!degraded && !analysis && (
-          <Section title="Interpretação por IA">
-            <Alert variant="info">
-              <Info />
-              <AlertTitle>Sem interpretação</AlertTitle>
-              <AlertDescription>{insufficientText}</AlertDescription>
-            </Alert>
-          </Section>
-        )}
-
-        {analysis && (
-          <>
-            <Section title="Resultado">
-              {levelLabel && <Badge variant="outline">{levelLabel}</Badge>}
-              <p>{analysis.summary}</p>
-            </Section>
-
-            {analysis.findings.length > 0 && (
-              <Section title="Achados">
-                <ul className="space-y-3">
-                  {analysis.findings.map((finding) => (
-                    <li key={finding.title}>
-                      <p className="font-medium">{finding.title}</p>
-                      <p className="text-muted-foreground">{finding.description}</p>
-                      <p className="text-xs">
-                        <span className="text-muted-foreground">Evidência: </span>
-                        {finding.evidence}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </Section>
-            )}
-
-            {analysis.recommendations.length > 0 && (
-              <Section title="Recomendações">
-                <ul className="space-y-3">
-                  {analysis.recommendations.map((item) => (
-                    <li key={item.action}>
-                      <p className="font-medium">
-                        {item.action}{' '}
-                        <Badge variant="secondary">{PRIORITY_LABELS[item.priority]}</Badge>
-                      </p>
-                      <p className="text-muted-foreground">{item.rationale}</p>
-                    </li>
-                  ))}
-                </ul>
-              </Section>
-            )}
-
-            <Section title="Limitações">
-              {analysis.limitations.length > 0 ? (
-                <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                  {analysis.limitations.map((limitation) => (
-                    <li key={limitation}>{limitation}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted-foreground">O modelo não registrou limitações.</p>
-              )}
-            </Section>
-          </>
-        )}
-      </CardContent>
-    </Card>
+          <Limitations items={analysis.limitations} />
+        </section>
+      )}
+    </div>
   );
 }
 
