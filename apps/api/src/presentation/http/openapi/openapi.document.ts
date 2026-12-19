@@ -234,7 +234,7 @@ export const openApiDocument = {
           ),
           400: errorResponse('Corpo inválido.'),
           404: errorResponse('Vendedor não encontrado.'),
-          503: errorResponse('Modelo de IA não configurado ou análise não concluída.'),
+          503: errorResponse('Modelo de IA não configurado.'),
         },
       },
     },
@@ -338,7 +338,15 @@ export const openApiDocument = {
           additionalProperties: true,
           description:
             'summary, riskLevel (low|moderate|high), findings[] e recommendations[]. ' +
-            'É null quando sufficiency.status é insufficient (a IA não é chamada).',
+            'É null quando sufficiency.status é insufficient (a IA não é chamada) ou quando degraded está preenchido.',
+        },
+        degraded: {
+          type: 'object',
+          nullable: true,
+          properties: { reason: { type: 'string' } },
+          description:
+            'Preenchido quando o modelo falhou (indisponível ou saída inválida): analysis é null, ' +
+            'mas metrics e sufficiency continuam válidas.',
         },
       }),
       SellerAnalysisReport: object({
@@ -355,7 +363,15 @@ export const openApiDocument = {
           description:
             'summary, performanceLevel (low|moderate|high|undetermined), findings[], ' +
             'recommendations[] e limitations[]. É null quando sufficiency.status é insufficient ' +
-            '(a IA não é chamada).',
+            '(a IA não é chamada) ou quando degraded está preenchido.',
+        },
+        degraded: {
+          type: 'object',
+          nullable: true,
+          properties: { reason: { type: 'string' } },
+          description:
+            'Preenchido quando o modelo falhou (indisponível ou saída inválida): analysis é null, ' +
+            'mas metrics e sufficiency continuam válidas.',
         },
       }),
     },

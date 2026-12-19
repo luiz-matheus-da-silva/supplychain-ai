@@ -25,6 +25,18 @@ check_data_sufficiency     → regra pura (rules/data-sufficiency.ts), sem IA
 END
 ```
 
+## Fallback
+
+O grafo nunca perde as métricas já calculadas. A política completa está em
+[`docs/langgraph/11-politica-de-fallback.md`](../../../../../../docs/langgraph/11-politica-de-fallback.md).
+
+| Situação                                             | `analysis` | `degraded`   | HTTP |
+| ---------------------------------------------------- | ---------- | ------------ | ---- |
+| Análise concluída                                    | preenchido | `null`       | 200  |
+| Amostra insuficiente (sem chamar a IA)               | `null`     | `null`       | 200  |
+| Modelo indisponível ou saída inválida (2 tentativas) | `null`     | `{ reason }` | 200  |
+| `OLLAMA_MODEL` não configurado                       | n/a        | n/a          | 503  |
+
 A decisão de sufficiência é determinística (não é do LLM):
 
 | Pedidos entregues | Veredito       | O que acontece                                  |

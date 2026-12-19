@@ -1,5 +1,9 @@
 import type { AnalyticsDateFilter } from '../../analytics/models/analytics.types.js';
-import { AiAnalysisFailedError } from '../errors.js';
+import {
+  AI_INTERPRETATION_NOT_COMPLETED,
+  type AnalysisDegradation,
+  type DegradedLogger,
+} from '../degraded.js';
 import type { createDeliveryAnalysisGraph } from '../delivery-analysis/delivery-analysis.graph.js';
 import type { DataSufficiencyResult } from '../delivery-analysis/rules/data-sufficiency.js';
 import type { DeliveryAnalysisMetrics } from '../delivery-analysis/rules/delivery-analysis.metrics.js';
@@ -15,6 +19,11 @@ export interface DeliveryAnalysisReport {
    * diagnóstico. Os motivos estão em `sufficiency.reasons`.
    */
   analysis: DeliveryAnalysis | null;
+  /**
+   * Preenchido quando o modelo falhou (indisponível ou saída inválida): `analysis` é `null`,
+   * mas `metrics` e `sufficiency` continuam válidas. `null` nos demais casos.
+   */
+  degraded: AnalysisDegradation | null;
 }
 
 /**
@@ -35,7 +44,10 @@ export type DeliveryAnalysisGraph = ReturnType<typeof createDeliveryAnalysisGrap
  * `status` e `error`) para um resultado simples para quem o chama.
  */
 export class RunDeliveryAnalysis implements DeliveryAnalysisRunner {
-  constructor(private readonly graph: DeliveryAnalysisGraph) {}
+  constructor(
+    private readonly graph: DeliveryAnalysisGraph,
+    private readonly onDegraded: DegradedLogger = () => {},
+  ) {}
 
   async execute(filters: AnalyticsDateFilter = {}): Promise<DeliveryAnalysisReport> {
     // `invoke` roda o grafo até o END e devolve o State final. Há dois finais possíveis:
@@ -50,18 +62,36 @@ export class RunDeliveryAnalysis implements DeliveryAnalysisRunner {
 
     // Caminho sem IA: amostra insuficiente é um resultado válido, não um erro.
     if (state.status === 'insufficient_data') {
-      return { metrics: state.metrics, sufficiency: state.sufficiency, analysis: null };
+      return {
+        metrics: state.metrics,
+        sufficiency: state.sufficiency,
+        analysis: null,
+        degraded: null,
+      };
     }
 
-    // Falha na análise (LLM indisponível, saída inválida etc.): erro de disponibilidade.
+    // Falha do modelo (indisponível, saída inválida após as tentativas): resultado degradado.
+    // Devolvemos as métricas já calculadas, sem inventar análise. O detalhe vai só para o log.
     if (state.status === 'failed') {
-      throw new AiAnalysisFailedError(state.error ?? 'O modelo não produziu resultado.');
+      this.onDegraded(state.error ?? 'O modelo não produziu resultado.');
+
+      return {
+        metrics: state.metrics,
+        sufficiency: state.sufficiency,
+        analysis: null,
+        degraded: AI_INTERPRETATION_NOT_COMPLETED,
+      };
     }
 
     if (!state.analysis) {
       throw new Error('O workflow terminou sem produzir métricas e análise.');
     }
 
-    return { metrics: state.metrics, sufficiency: state.sufficiency, analysis: state.analysis };
+    return {
+      metrics: state.metrics,
+      sufficiency: state.sufficiency,
+      analysis: state.analysis,
+      degraded: null,
+    };
   }
 }

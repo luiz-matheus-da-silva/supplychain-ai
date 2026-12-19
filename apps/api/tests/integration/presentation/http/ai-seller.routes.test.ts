@@ -1,11 +1,8 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  AiAnalysisFailedError,
-  AiServiceNotConfiguredError,
-  SellerNotFoundError,
-} from '#src/application/ai/errors.js';
+import { AiServiceNotConfiguredError, SellerNotFoundError } from '#src/application/ai/errors.js';
+import { AI_INTERPRETATION_NOT_COMPLETED } from '#src/application/ai/degraded.js';
 import type {
   SellerAnalysisReport,
   SellerAnalysisRunner,
@@ -23,6 +20,7 @@ const report: SellerAnalysisReport = {
   metrics: sellerMetrics,
   sufficiency: sellerSufficiency,
   analysis: sellerAnalysis,
+  degraded: null,
 };
 
 let app: FastifyInstance;
@@ -91,6 +89,7 @@ describe('POST /api/ai/seller-analysis', () => {
         reasons: ['Nenhum pedido do vendedor no período.'],
       },
       analysis: null,
+      degraded: null,
     };
     await buildTestApp(vi.fn<SellerAnalysisRunner['execute']>().mockResolvedValue(insufficient));
 
@@ -153,12 +152,13 @@ describe('POST /api/ai/seller-analysis', () => {
     expect(response.json().error.code).toBe('AI_NOT_CONFIGURED');
   });
 
-  it('responde 503 quando a análise não é concluída', async () => {
-    await buildTestApp(
-      vi
-        .fn<SellerAnalysisRunner['execute']>()
-        .mockRejectedValue(new AiAnalysisFailedError('Falha na comunicação com o modelo.')),
-    );
+  it('devolve 200 com os indicadores e degraded quando o modelo falhou', async () => {
+    const degradedReport: SellerAnalysisReport = {
+      ...report,
+      analysis: null,
+      degraded: AI_INTERPRETATION_NOT_COMPLETED,
+    };
+    await buildTestApp(vi.fn<SellerAnalysisRunner['execute']>().mockResolvedValue(degradedReport));
 
     const response = await app.inject({
       method: 'POST',
@@ -166,8 +166,11 @@ describe('POST /api/ai/seller-analysis', () => {
       payload: { sellerId: 'seller-1' },
     });
 
-    expect(response.statusCode).toBe(503);
-    expect(response.json().error.code).toBe('AI_ANALYSIS_FAILED');
+    // Falha do modelo não é erro HTTP: as métricas determinísticas continuam úteis.
+    expect(response.statusCode).toBe(200);
+    expect(response.json().analysis).toBeNull();
+    expect(response.json().degraded.reason).toContain('não foi concluída');
+    expect(response.json().metrics.sellerId).toBe('seller-1');
   });
 
   it('responde 500 para erros inesperados', async () => {

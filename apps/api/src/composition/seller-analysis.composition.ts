@@ -28,7 +28,11 @@ export function createSellerAnalysisWorkflow(
 export function createSellerAnalysisRunner(
   sellersRepository?: SellersRepository,
 ): SellerAnalysisRunner {
-  return new RunSellerAnalysis(createSellerAnalysisWorkflow(sellersRepository));
+  return new RunSellerAnalysis(
+    createSellerAnalysisWorkflow(sellersRepository),
+    // Detalhe técnico da falha só no log; a resposta HTTP leva uma mensagem controlada.
+    (detail) => console.warn('[ai] seller-analysis degradada:', detail),
+  );
 }
 
 /**

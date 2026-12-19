@@ -42,7 +42,11 @@ export function createDeliveryAnalysisWorkflow(
 export function createDeliveryAnalysisRunner(
   analyticsRepository?: AnalyticsRepository,
 ): DeliveryAnalysisRunner {
-  return new RunDeliveryAnalysis(createDeliveryAnalysisWorkflow(analyticsRepository));
+  return new RunDeliveryAnalysis(
+    createDeliveryAnalysisWorkflow(analyticsRepository),
+    // Detalhe técnico da falha só no log; a resposta HTTP leva uma mensagem controlada.
+    (detail) => console.warn('[ai] delivery-analysis degradada:', detail),
+  );
 }
 
 /**

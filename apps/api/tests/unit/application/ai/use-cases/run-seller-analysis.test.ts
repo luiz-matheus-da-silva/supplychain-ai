@@ -1,9 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  AiAnalysisFailedError,
-  InvalidSellerAnalysisOutputError,
-} from '#src/application/ai/errors.js';
+import { AI_INTERPRETATION_NOT_COMPLETED } from '#src/application/ai/degraded.js';
+import { InvalidSellerAnalysisOutputError } from '#src/application/ai/errors.js';
 import { createSellerAnalysisGraph } from '#src/application/ai/seller-analysis/seller-analysis.graph.js';
 import {
   RunSellerAnalysis,
@@ -45,6 +43,7 @@ describe('RunSellerAnalysis', () => {
       metrics: sellerMetrics,
       sufficiency: sellerSufficiency,
       analysis: sellerAnalysis,
+      degraded: null,
     });
   });
 
@@ -59,11 +58,36 @@ describe('RunSellerAnalysis', () => {
     expect(fakeChain.invoke).not.toHaveBeenCalled();
   });
 
-  it('lança AiAnalysisFailedError quando o grafo termina em failed', async () => {
+  it('devolve os indicadores com degraded, sem lançar, quando o modelo falha', async () => {
     const { runner, fakeChain } = setup();
     fakeChain.invoke.mockRejectedValue(new InvalidSellerAnalysisOutputError('fora do schema'));
 
-    await expect(runner.execute(sellerRequest)).rejects.toBeInstanceOf(AiAnalysisFailedError);
+    const report = await runner.execute(sellerRequest);
+
+    expect(report.analysis).toBeNull();
+    expect(report.metrics).toEqual(sellerMetrics);
+    expect(report.sufficiency).toEqual(sellerSufficiency);
+    expect(report.degraded).toEqual(AI_INTERPRETATION_NOT_COMPLETED);
+  });
+
+  it('registra o detalhe técnico da falha no log, e não na resposta', async () => {
+    const repo = createFakeSellersRepository();
+    repo.list.mockResolvedValue({
+      data: [sellerMetrics],
+      pagination: { page: 1, limit: 1, totalItems: 1, totalPages: 1 },
+    });
+    const fakeChain = createFakeSellerAnalysisChain(sellerAnalysis);
+    fakeChain.invoke.mockRejectedValue(new Error('connect ECONNREFUSED'));
+    const graph = createSellerAnalysisGraph({
+      sellersRepository: repo.repository,
+      chain: fakeChain.chain,
+    });
+    const onDegraded = vi.fn();
+
+    const report = await new RunSellerAnalysis(graph, onDegraded).execute(sellerRequest);
+
+    expect(onDegraded).toHaveBeenCalledWith(expect.stringContaining('ECONNREFUSED'));
+    expect(JSON.stringify(report)).not.toContain('ECONNREFUSED');
   });
 
   it('falha explicitamente se o grafo terminar sem análise', async () => {

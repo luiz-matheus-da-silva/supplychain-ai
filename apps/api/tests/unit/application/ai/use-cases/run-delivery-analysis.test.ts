@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createDeliveryAnalysisGraph } from '#src/application/ai/delivery-analysis/delivery-analysis.graph.js';
+import { AI_INTERPRETATION_NOT_COMPLETED } from '#src/application/ai/degraded.js';
 import {
   RunDeliveryAnalysis,
   type DeliveryAnalysisGraph,
@@ -30,6 +31,7 @@ describe('RunDeliveryAnalysis', () => {
       metrics: deliveryAnalysisMetrics,
       sufficiency: deliverySufficiency,
       analysis: deliveryAnalysis,
+      degraded: null,
     });
   });
 
@@ -59,6 +61,24 @@ describe('RunDeliveryAnalysis', () => {
     await expect(new RunDeliveryAnalysis(fakeGraph).execute()).rejects.toThrow(
       'sem produzir métricas e análise',
     );
+  });
+
+  it('devolve as métricas com degraded, sem lançar, quando o modelo falha', async () => {
+    const { repository } = createFakeAnalyticsRepository(deliveryMetrics);
+    const { chain, invoke } = createFakeDeliveryAnalysisChain(deliveryAnalysis);
+    invoke.mockRejectedValue(new Error('connect ECONNREFUSED 127.0.0.1:11434'));
+    const graph = createDeliveryAnalysisGraph({ analyticsRepository: repository, chain });
+    const onDegraded = vi.fn();
+
+    const report = await new RunDeliveryAnalysis(graph, onDegraded).execute(deliveryRequest);
+
+    expect(report.analysis).toBeNull();
+    expect(report.metrics).toEqual(deliveryAnalysisMetrics);
+    expect(report.sufficiency).toEqual(deliverySufficiency);
+    expect(report.degraded).toEqual(AI_INTERPRETATION_NOT_COMPLETED);
+    // O detalhe técnico vai só para o log, nunca para a resposta.
+    expect(JSON.stringify(report)).not.toContain('ECONNREFUSED');
+    expect(onDegraded).toHaveBeenCalledWith(expect.stringContaining('ECONNREFUSED'));
   });
 
   it('devolve analysis nulo, sem erro, quando a amostra é insuficiente', async () => {

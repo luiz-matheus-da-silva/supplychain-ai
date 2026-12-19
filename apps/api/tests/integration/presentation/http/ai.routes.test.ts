@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AiServiceNotConfiguredError } from '#src/application/ai/errors.js';
+import { AI_INTERPRETATION_NOT_COMPLETED } from '#src/application/ai/degraded.js';
 import type {
   DeliveryAnalysisReport,
   DeliveryAnalysisRunner,
@@ -19,6 +20,7 @@ const report: DeliveryAnalysisReport = {
   metrics: deliveryAnalysisMetrics,
   sufficiency: deliverySufficiency,
   analysis: deliveryAnalysis,
+  degraded: null,
 };
 
 let app: FastifyInstance;
@@ -75,6 +77,7 @@ describe('POST /api/ai/delivery-analysis', () => {
         reasons: ['Nenhum pedido entregue no período.'],
       },
       analysis: null,
+      degraded: null,
     };
     await buildTestApp(
       vi.fn<DeliveryAnalysisRunner['execute']>().mockResolvedValue(insufficientReport),
@@ -141,6 +144,24 @@ describe('POST /api/ai/delivery-analysis', () => {
       code: 'AI_NOT_CONFIGURED',
       message: 'OLLAMA_MODEL não foi configurado.',
     });
+  });
+
+  it('devolve 200 com as métricas e degraded quando o modelo falhou', async () => {
+    const degradedReport: DeliveryAnalysisReport = {
+      ...report,
+      analysis: null,
+      degraded: AI_INTERPRETATION_NOT_COMPLETED,
+    };
+    await buildTestApp(
+      vi.fn<DeliveryAnalysisRunner['execute']>().mockResolvedValue(degradedReport),
+    );
+
+    const response = await app.inject({ method: 'POST', url: '/api/ai/delivery-analysis' });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().analysis).toBeNull();
+    expect(response.json().degraded.reason).toContain('não foi concluída');
+    expect(response.json().metrics.totalDeliveredOrders).toBe(100);
   });
 
   it('responde 500 para erros inesperados', async () => {
