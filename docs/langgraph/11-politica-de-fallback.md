@@ -47,6 +47,14 @@ estão corretos. Responder 503 jogaria isso fora. O cliente distingue os casos o
 4. **Rota**: não trata mais falha do modelo. Só traduz `AiServiceNotConfiguredError` (503) e
    `SellerNotFoundError` (404).
 
+## Validação pós-resposta (grafo de entregas)
+
+Saída que passa no schema ainda pode estar errada. Depois de cada resposta, o nó confere em código
+(`rules/analysis-numbers.ts`) que todo percentual citado no texto é `lateDeliveryRate` ou
+`onTimeDeliveryRate`. Foi esse o caso real em que o modelo escreveu 99,04% no lugar de 90,04%.
+Divergência conta como saída inválida: é retentada e, esgotadas as tentativas, vira `degraded`.
+Só percentuais são conferidos; quantidades aparecem escritas de formas demais para uma regra confiável.
+
 ## O que ficou de fora de propósito
 
 - **Segundo modelo ou texto montado por template:** complexidade sem problema concreto, e um

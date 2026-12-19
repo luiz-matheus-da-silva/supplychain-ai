@@ -16,15 +16,15 @@ executando análises com métricas reais, evidências e fallback.
 
 ## Painel geral
 
-| Sprint | Tema                                        | Estado                       |
-| ------ | ------------------------------------------- | ---------------------------- |
-| 01     | Fundação e infraestrutura                   | Concluída                    |
-| 02     | Engenharia e ingestão de dados              | Concluída                    |
-| 03     | Backend e inteligência analítica            | Concluída                    |
-| 04     | Frontend e dashboard operacional            | Parcial (validar)            |
-| 05     | Delivery Intelligence (MVP)                 | Em andamento (núcleo pronto) |
-| 06     | Seller Intelligence e histórico de análises | Não iniciada                 |
-| 07     | Demand Intelligence, testes e finalização   | Não iniciada                 |
+| Sprint | Tema                                        | Estado                         |
+| ------ | ------------------------------------------- | ------------------------------ |
+| 01     | Fundação e infraestrutura                   | Concluída                      |
+| 02     | Engenharia e ingestão de dados              | Concluída                      |
+| 03     | Backend e inteligência analítica            | Concluída                      |
+| 04     | Frontend e dashboard operacional            | Parcial (validar)              |
+| 05     | Delivery Intelligence (MVP)                 | Concluída (persistência na 06) |
+| 06     | Seller Intelligence e histórico de análises | Não iniciada                   |
+| 07     | Demand Intelligence, testes e finalização   | Não iniciada                   |
 
 ## Definition of Done global (vale para toda Sprint)
 
@@ -201,24 +201,29 @@ executando análises com métricas reais, evidências e fallback.
 - [x] Nó de **validação** do pedido de análise (filtros) dentro do grafo.
 - [x] Nó de **verificação de suficiência** dos dados (`check_data_sufficiency`: `sufficient`, `limited`, `insufficient`).
 - [x] **Conditional Edges** (dados insuficientes → `insufficient_data_report`, sem LLM).
-- [ ] Ferramentas de leitura controlada do PostgreSQL, tipadas, sem SQL livre.
-- [ ] Evidências e limitações no relatório (campos no schema de saída).
-- [ ] **Fallback** para LLM indisponível, saída inválida e dados insuficientes.
-  - [ ] Limite de tentativas na saída inválida.
-- [ ] Validar números do texto contra as métricas (pós-resposta).
-- [ ] Persistir resultados da análise.
-- [ ] Área **AI Insights** no frontend executando e exibindo a análise (hoje está
-      desabilitada, com cadeado).
-- [ ] Testes de Conditional Edges e dos cenários de fallback.
+- [x] Ferramentas de leitura controlada do PostgreSQL, tipadas, sem SQL livre (o grafo só acessa
+      os repositórios tipados e parametrizados; o modelo não consulta o banco nem faz tool calling).
+- [x] Evidências e limitações no relatório (`findings[].evidence` e `limitations[]` no schema de saída).
+- [x] **Fallback** para LLM indisponível, saída inválida e dados insuficientes
+      (`degraded` no relatório, HTTP 200; ver `docs/langgraph/11-politica-de-fallback.md`).
+  - [x] Limite de tentativas na saída inválida (2).
+- [x] Validar números do texto contra as métricas (pós-resposta): percentuais citados precisam
+      ser `lateDeliveryRate` ou `onTimeDeliveryRate`; divergência é retentada e depois degrada.
+- [ ] Persistir resultados da análise. **Movido para a Sprint 06**, que já cria `ai_analyses` e
+      `workflow_executions` e o histórico; fazer aqui duplicaria o trabalho.
+- [x] Área **AI Insights** no frontend executando e exibindo a análise (Delivery e Seller;
+      Demand segue como planejado).
+- [x] Testes de Conditional Edges e dos cenários de fallback.
 
 ### Critérios de aceite
 
 - [x] Workflow recebe filtros validados e consulta métricas reais.
 - [x] Cálculos numéricos determinísticos; o LLM interpreta.
-- [ ] Saída validada com Zod **e** com evidências e limitações.
-- [ ] Conditional Edges e fallback testados.
+- [x] Saída validada com Zod **e** com evidências e limitações.
+- [x] Conditional Edges e fallback testados.
 - [x] LLM não executa SQL arbitrário nem altera dados.
-- [ ] Usuário executa e visualiza uma análise pelo sistema (precisa da tela).
+- [x] Usuário executa e visualiza uma análise pelo sistema (tela `/ai-insights`, coberta por
+      testes com a API simulada; a execução com o Ollama real é a verificação manual do MVP).
 
 ### Riscos
 
