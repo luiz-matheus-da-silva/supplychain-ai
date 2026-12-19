@@ -8,6 +8,8 @@ import type { Pool } from 'pg';
  */
 export interface SeedItem {
   sellerId?: string;
+  /** UF do vendedor (padrão SP). Vale só na primeira vez que o vendedor aparece. */
+  sellerState?: string;
   productId?: string;
   price: number;
   freight: number;
@@ -16,6 +18,8 @@ export interface SeedItem {
 export interface SeedOrder {
   id: string;
   status?: string;
+  /** UF do cliente (padrão SP). */
+  customerState?: string;
   purchase: string;
   delivered?: string | null;
   estimated?: string | null;
@@ -29,8 +33,8 @@ export async function seedOrder(pool: Pool, order: SeedOrder): Promise<void> {
 
   await pool.query(
     `INSERT INTO customers (customer_id, customer_unique_id, city, state)
-     VALUES ($1, $1, 'sao paulo', 'SP') ON CONFLICT DO NOTHING`,
-    [customerId],
+     VALUES ($1, $1, 'sao paulo', $2) ON CONFLICT DO NOTHING`,
+    [customerId, order.customerState ?? 'SP'],
   );
 
   await pool.query(
@@ -55,9 +59,9 @@ export async function seedOrder(pool: Pool, order: SeedOrder): Promise<void> {
     const productId = item.productId ?? 'product-1';
 
     await pool.query(
-      `INSERT INTO sellers (seller_id, city, state) VALUES ($1, 'campinas', 'SP')
+      `INSERT INTO sellers (seller_id, city, state) VALUES ($1, 'campinas', $2)
        ON CONFLICT DO NOTHING`,
-      [sellerId],
+      [sellerId, item.sellerState ?? 'SP'],
     );
     await pool.query(
       `INSERT INTO products (product_id, product_category_name) VALUES ($1, 'cama_mesa_banho')
