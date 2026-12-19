@@ -86,6 +86,19 @@ describe('findUnsupportedDemandPercentages', () => {
     expect(findUnsupportedDemandPercentages(analysis, variations)).toEqual(['73,5%']);
   });
 
+  it('aceita um percentual que a própria aplicação escreveu nas ressalvas entregues', () => {
+    const analysis = analysisWith({
+      summary: 'Cancelados e indisponíveis são cerca de 1,2% dos pedidos.',
+    });
+
+    expect(findUnsupportedDemandPercentages(analysis, variations, [])).toEqual(['1,2%']);
+    expect(
+      findUnsupportedDemandPercentages(analysis, variations, [
+        'A demanda é contada por data da compra (cancelados são cerca de 1,2% dos pedidos).',
+      ]),
+    ).toEqual([]);
+  });
+
   it('rejeita o percentual de uma categoria que não está nos rankings entregues', () => {
     const analysis = analysisWith({ description: 'Uma categoria cresceu 412%.' });
 
@@ -107,6 +120,20 @@ describe('findUnknownCategories', () => {
     const analysis = analysisWith({ description: 'A categoria informatica_acessorios cresceu.' });
 
     expect(findUnknownCategories(analysis, variations)).toEqual(['informatica_acessorios']);
+  });
+
+  it('compara sem acento, maiúsculas e minúsculas, lendo o nome inteiro', () => {
+    const analysis = analysisWith({
+      description: 'cama_mesa_banhó e Moveis_Decoração cresceram; moveis_decoracao também.',
+    });
+
+    expect(findUnknownCategories(analysis, variations)).toEqual([]);
+  });
+
+  it('um nome acentuado que não existe aparece inteiro, não truncado', () => {
+    const analysis = analysisWith({ description: 'A categoria informática_acessorios cresceu.' });
+
+    expect(findUnknownCategories(analysis, variations)).toEqual(['informática_acessorios']);
   });
 
   it('aceita a categoria do escopo mesmo sem ranking (análise de uma categoria só)', () => {

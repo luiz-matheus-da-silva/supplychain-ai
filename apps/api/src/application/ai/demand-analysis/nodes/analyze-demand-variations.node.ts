@@ -44,6 +44,7 @@ export function createAnalyzeDemandVariationsNode(chain: DemandAnalysisChain) {
           analysis,
           state.variations,
           state.request.category,
+          limitations,
         );
         if (problems.length > 0) {
           throw new InvalidDemandAnalysisOutputError(problems.join(' '));

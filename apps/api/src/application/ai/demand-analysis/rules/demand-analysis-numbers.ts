@@ -18,7 +18,10 @@ function changePercentOf(variation: Variation | null): number | null {
  * a parcela da mudança total, as participações e a mudança de participação (em módulo) de cada
  * categoria dos rankings, a concentração das 3 maiores e a cobertura dos dados.
  */
-function collectAllowedPercentages(variations: DemandVariations): number[] {
+function collectAllowedPercentages(
+  variations: DemandVariations,
+  receivedLimitations: string[],
+): number[] {
   const { overall, categories, current, comparison } = variations;
 
   const allowed: (number | null)[] = [
@@ -49,6 +52,14 @@ function collectAllowedPercentages(variations: DemandVariations): number[] {
     }
   }
 
+  // Percentuais que a própria aplicação escreveu nas ressalvas entregues ao modelo (ex.: "cerca de
+  // 1,2% dos pedidos"): ele pode copiá-los, e copiar um número recebido não é inventar.
+  for (const text of receivedLimitations) {
+    for (const match of text.matchAll(/(\d{1,3}(?:[.,]\d+)?)\s*%/g)) {
+      allowed.push(Number((match[1] ?? '').replace(',', '.')));
+    }
+  }
+
   return allowed.filter((value): value is number => value !== null);
 }
 
@@ -58,21 +69,31 @@ function collectAllowedPercentages(variations: DemandVariations): number[] {
 export function findUnsupportedDemandPercentages(
   analysis: DemandAnalysis,
   variations: DemandVariations,
+  receivedLimitations: string[] = variations.limitations,
 ): string[] {
   return findUnsupportedPercentagesInTexts(
     collectAnalysisTexts(analysis),
-    collectAllowedPercentages(variations),
+    collectAllowedPercentages(variations, receivedLimitations),
   );
 }
 
-/** Nomes de categoria no formato do dataset: palavras minúsculas ligadas por "_". */
-const CATEGORY_TOKEN_PATTERN = /\b[a-z0-9]+(?:_[a-z0-9]+)+\b/g;
+/**
+ * Nomes de categoria no formato do dataset: palavras ligadas por "_". O padrão entende letras
+ * acentuadas: o modelo escreve "beleza_saúde" e, com um `\b` ASCII, a conferência veria só o
+ * fragmento "beleza_sa" e reprovaria uma categoria que existe.
+ */
+const CATEGORY_TOKEN_PATTERN =
+  /(?<![\p{L}\p{N}_])[\p{L}\p{N}]+(?:_[\p{L}\p{N}]+)+(?![\p{L}\p{N}_])/gu;
+
+/** Sem acento e em minúsculas: "Beleza_Saúde" e "beleza_saude" são a mesma categoria. */
+const normalizeCategory = (name: string) =>
+  name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Categorias que o modelo recebeu (nome original e tradução) e a do escopo, se houver. */
 function collectKnownCategories(variations: DemandVariations, scopeCategory?: string): Set<string> {
   const known = new Set<string>();
 
-  if (scopeCategory) known.add(scopeCategory);
+  if (scopeCategory) known.add(normalizeCategory(scopeCategory));
 
   if (variations.categories) {
     for (const move of [
@@ -80,8 +101,8 @@ function collectKnownCategories(variations: DemandVariations, scopeCategory?: st
       ...variations.categories.topLosers,
       ...variations.categories.topShareShifts,
     ]) {
-      known.add(move.category);
-      if (move.categoryEnglish) known.add(move.categoryEnglish);
+      known.add(normalizeCategory(move.category));
+      if (move.categoryEnglish) known.add(normalizeCategory(move.categoryEnglish));
     }
   }
 
@@ -103,7 +124,7 @@ export function findUnknownCategories(
 
   for (const text of collectAnalysisTexts(analysis)) {
     for (const token of text.match(CATEGORY_TOKEN_PATTERN) ?? []) {
-      if (!known.has(token)) unknown.add(token);
+      if (!known.has(normalizeCategory(token))) unknown.add(token);
     }
   }
 
@@ -197,10 +218,12 @@ export function findDemandAnalysisProblems(
   analysis: DemandAnalysis,
   variations: DemandVariations,
   scopeCategory?: string,
+  /** Ressalvas que o modelo recebeu (da amostra e da comparação). */
+  receivedLimitations: string[] = variations.limitations,
 ): string[] {
   const problems: string[] = [];
 
-  const percentages = findUnsupportedDemandPercentages(analysis, variations);
+  const percentages = findUnsupportedDemandPercentages(analysis, variations, receivedLimitations);
   if (percentages.length > 0) {
     problems.push(`Percentuais fora dos números calculados: ${percentages.join(', ')}.`);
   }
