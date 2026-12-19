@@ -1,6 +1,7 @@
 import { z, type ZodType } from 'zod';
 
 import { analyticsQuerySchema } from '../schemas/analytics-query.schema.js';
+import { demandAnalysisBodySchema } from '../schemas/demand-analysis-body.schema.js';
 import { deliveryAnalysisBodySchema } from '../schemas/delivery-analysis-body.schema.js';
 import { orderParamsSchema, ordersQuerySchema } from '../schemas/orders-query.schema.js';
 import { categoriesQuerySchema } from '../schemas/categories-query.schema.js';
@@ -255,6 +256,29 @@ export const openApiDocument = {
           ),
           400: errorResponse('Corpo inválido.'),
           404: errorResponse('Vendedor não encontrado.'),
+          503: errorResponse('Modelo de IA não configurado.'),
+        },
+      },
+    },
+    '/api/ai/demand-analysis': {
+      post: {
+        tags: ['AI'],
+        summary: 'Compara a demanda de dois períodos com IA',
+        description:
+          'Os dois períodos são obrigatórios e explícitos (dias inclusivos, UTC). Totais, variações, ' +
+          'ranking de categorias e contexto são calculados em código; o modelo só interpreta o que ' +
+          'já foi calculado, sem prever o futuro. Pode levar dezenas de segundos.',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toJsonSchema(demandAnalysisBodySchema) } },
+        },
+        responses: {
+          200: jsonResponse(
+            'Totais, variações, suficiência da amostra e análise (nula se o volume for insuficiente).',
+            ref('DemandAnalysisReport'),
+          ),
+          400: errorResponse('Corpo inválido (períodos sobrepostos, curtos ou longos demais).'),
+          404: errorResponse('Categoria não encontrada.'),
           503: errorResponse('Modelo de IA não configurado.'),
         },
       },
@@ -523,6 +547,132 @@ export const openApiDocument = {
           description:
             'Preenchido quando o modelo falhou (indisponível ou saída inválida): analysis é null, ' +
             'mas metrics e sufficiency continuam válidas.',
+        },
+      }),
+      DemandPeriodTotals: object({
+        from: { type: 'string', description: 'Primeiro dia, inclusivo (YYYY-MM-DD).' },
+        to: { type: 'string', description: 'Último dia, inclusivo (YYYY-MM-DD).' },
+        days: number,
+        activeDays: { ...number, description: 'Dias com ao menos um pedido.' },
+        activeDayPercent: {
+          ...number,
+          description: 'Cobertura dos dados: activeDays / days, em %.',
+        },
+        orders: number,
+        items: number,
+        revenue: number,
+        averageTicket: nullableNumber,
+        itemsPerDay: number,
+        ordersPerDay: number,
+      }),
+      DemandVariation: object({
+        current: number,
+        comparison: number,
+        change: { ...number, description: 'current - comparison.' },
+        changePercent: {
+          ...nullableNumber,
+          description: 'Null quando a base (comparison) é zero: não existe percentual sobre zero.',
+        },
+      }),
+      DemandCategoryMove: object({
+        category: { type: 'string', description: 'Nome original (ex.: "cama_mesa_banho").' },
+        categoryEnglish: nullableString,
+        currentItems: number,
+        comparisonItems: number,
+        change: { ...number, description: 'Em itens.' },
+        changePercent: {
+          ...nullableNumber,
+          description: 'Null em categoria nova ou que sumiu, ou com base pequena.',
+        },
+        shareOfTotalChange: {
+          ...nullableNumber,
+          description:
+            '% da variação total de itens que a categoria explica; negativo = contra o movimento geral.',
+        },
+        currentShare: number,
+        comparisonShare: number,
+        shareChangePp: {
+          ...number,
+          description: 'Mudança de participação, em pontos percentuais.',
+        },
+        status: { type: 'string', enum: ['new', 'gone', 'regular'] },
+      }),
+      DemandSeriesPoint: object({
+        month: { type: 'string', description: 'Ex.: "2018-01" (UTC).' },
+        orders: number,
+        items: number,
+        revenue: number,
+        activeDays: number,
+        partial: { type: 'boolean', description: 'O mês não está inteiro dentro do período.' },
+      }),
+      DemandVariations: object({
+        current: ref('DemandPeriodTotals'),
+        comparison: ref('DemandPeriodTotals'),
+        overall: object({
+          orders: ref('DemandVariation'),
+          items: ref('DemandVariation'),
+          revenue: ref('DemandVariation'),
+          averageTicket: { ...ref('DemandVariation'), nullable: true },
+          itemsPerDay: ref('DemandVariation'),
+          direction: { type: 'string', enum: ['growth', 'decline', 'stable'] },
+        }),
+        categories: {
+          ...object({
+            topGainers: { type: 'array', items: ref('DemandCategoryMove') },
+            topLosers: { type: 'array', items: ref('DemandCategoryMove') },
+            topShareShifts: { type: 'array', items: ref('DemandCategoryMove') },
+            top3ShareOfMovement: nullableNumber,
+            uncategorizedItems: object({ current: number, comparison: number }),
+            analyzedCategories: number,
+          }),
+          nullable: true,
+          description: 'Null quando a análise é de uma categoria só.',
+        },
+        series: object({
+          current: { type: 'array', items: ref('DemandSeriesPoint') },
+          comparison: { type: 'array', items: ref('DemandSeriesPoint') },
+        }),
+        context: object({
+          sameSeason: { type: 'boolean' },
+          durationMismatch: { type: 'boolean' },
+          thinCoverage: { type: 'boolean' },
+        }),
+        limitations: { type: 'array', items: { type: 'string' } },
+      }),
+      DemandAnalysisReport: object({
+        category: { ...nullableString, description: 'Categoria analisada; null = todas.' },
+        totals: object({
+          current: ref('DemandPeriodTotals'),
+          comparison: ref('DemandPeriodTotals'),
+        }),
+        variations: {
+          ...ref('DemandVariations'),
+          nullable: true,
+          description:
+            'Variações, ranking de categorias, série mensal e contexto, calculados em código. É null ' +
+            'só quando a amostra é insuficiente. Continua preenchido quando degraded está preenchido. ' +
+            'Mostra associação com o período, não causa nem previsão.',
+        },
+        sufficiency: object({
+          status: { type: 'string', enum: ['sufficient', 'limited', 'insufficient'] },
+          isSufficient: { type: 'boolean' },
+          reasons: { type: 'array', items: { type: 'string' } },
+        }),
+        analysis: {
+          type: 'object',
+          nullable: true,
+          additionalProperties: true,
+          description:
+            'summary, findings[], recommendations[] e limitations[]. É null quando sufficiency.status ' +
+            'é insufficient (a IA não é chamada) ou quando degraded está preenchido.',
+        },
+        degraded: {
+          type: 'object',
+          nullable: true,
+          properties: { reason: { type: 'string' } },
+          description:
+            'Preenchido quando o modelo falhou (indisponível ou saída inválida): analysis é null, ' +
+            'mas totals e variations continuam válidas.',
         },
       }),
     },

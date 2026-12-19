@@ -189,4 +189,38 @@ describe('contrato OpenAPI', () => {
     expect(schemas.ScoreByPunctuality).toBeDefined();
     expect(schemas.QuarterPoint).toBeDefined();
   });
+
+  it('documenta a análise de demanda: corpo com os dois períodos e resposta com variações', () => {
+    const schemas = openApiDocument.components.schemas as Record<
+      string,
+      { properties?: Record<string, unknown> }
+    >;
+    const operation = openApiDocument.paths['/api/ai/demand-analysis'].post;
+
+    expect(
+      Object.keys(
+        (operation.requestBody.content['application/json'].schema.properties ?? {}) as object,
+      ),
+    ).toEqual(['current', 'comparison', 'category']);
+    expect(Object.keys(operation.responses)).toEqual(['200', '400', '404', '503']);
+    expect(Object.keys(schemas.DemandAnalysisReport?.properties ?? {})).toEqual([
+      'category',
+      'totals',
+      'variations',
+      'sufficiency',
+      'analysis',
+      'degraded',
+    ]);
+    expect(Object.keys(schemas.DemandVariations?.properties ?? {})).toEqual([
+      'current',
+      'comparison',
+      'overall',
+      'categories',
+      'series',
+      'context',
+      'limitations',
+    ]);
+    expect(schemas.DemandCategoryMove).toBeDefined();
+    expect(schemas.DemandSeriesPoint).toBeDefined();
+  });
 });
