@@ -19,6 +19,21 @@ export class InvalidDeliveryAnalysisOutputError extends Error {
   }
 }
 
+export class InvalidSellerAnalysisOutputError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'InvalidSellerAnalysisOutputError';
+  }
+}
+
+/** Lançado quando o vendedor pedido não existe na base. A camada HTTP traduz para 404. */
+export class SellerNotFoundError extends Error {
+  constructor(sellerId: string) {
+    super(`Vendedor não encontrado: ${sellerId}.`);
+    this.name = 'SellerNotFoundError';
+  }
+}
+
 /**
  * Lançado quando o grafo de análise termina em `failed`: o modelo não
  * produziu resultado (indisponível, saída inválida após retentativas etc.).

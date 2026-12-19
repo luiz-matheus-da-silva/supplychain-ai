@@ -4,6 +4,7 @@ import { analyticsQuerySchema } from '../schemas/analytics-query.schema.js';
 import { deliveryAnalysisBodySchema } from '../schemas/delivery-analysis-body.schema.js';
 import { orderParamsSchema, ordersQuerySchema } from '../schemas/orders-query.schema.js';
 import { productsQuerySchema } from '../schemas/products-query.schema.js';
+import { sellerAnalysisBodySchema } from '../schemas/seller-analysis-body.schema.js';
 import { sellersQuerySchema } from '../schemas/sellers-query.schema.js';
 
 /**
@@ -215,6 +216,28 @@ export const openApiDocument = {
         },
       },
     },
+    '/api/ai/seller-analysis': {
+      post: {
+        tags: ['AI'],
+        summary: 'Executa a análise de um vendedor com IA',
+        description:
+          'Consulta os indicadores oficiais do vendedor, verifica o tamanho da amostra em código ' +
+          'e pede ao modelo uma interpretação estruturada com ressalvas. Pode levar dezenas de segundos.',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: toJsonSchema(sellerAnalysisBodySchema) } },
+        },
+        responses: {
+          200: jsonResponse(
+            'Indicadores, suficiência da amostra e análise (nula se o volume for insuficiente).',
+            ref('SellerAnalysisReport'),
+          ),
+          400: errorResponse('Corpo inválido.'),
+          404: errorResponse('Vendedor não encontrado.'),
+          503: errorResponse('Modelo de IA não configurado ou análise não concluída.'),
+        },
+      },
+    },
   },
   components: {
     schemas: {
@@ -316,6 +339,23 @@ export const openApiDocument = {
           description:
             'summary, riskLevel (low|moderate|high), findings[] e recommendations[]. ' +
             'É null quando sufficiency.status é insufficient (a IA não é chamada).',
+        },
+      }),
+      SellerAnalysisReport: object({
+        metrics: ref('SellerListItem'),
+        sufficiency: object({
+          status: { type: 'string', enum: ['sufficient', 'limited', 'insufficient'] },
+          isSufficient: { type: 'boolean' },
+          reasons: { type: 'array', items: { type: 'string' } },
+        }),
+        analysis: {
+          type: 'object',
+          nullable: true,
+          additionalProperties: true,
+          description:
+            'summary, performanceLevel (low|moderate|high|undetermined), findings[], ' +
+            'recommendations[] e limitations[]. É null quando sufficiency.status é insufficient ' +
+            '(a IA não é chamada).',
         },
       }),
     },

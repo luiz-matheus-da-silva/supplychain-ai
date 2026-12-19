@@ -4,6 +4,10 @@
     "delivery_analysis": {
       "path": "./src/studio/delivery-analysis.studio.ts:graph",
       "description": "Coleta métricas de entrega no PostgreSQL e gera um diagnóstico com o Ollama."
+    },
+    "seller_analysis": {
+      "path": "./src/studio/seller-analysis.studio.ts:graph",
+      "description": "Coleta os indicadores de um vendedor no PostgreSQL e gera um diagnóstico com o Ollama."
     }
   }
 }

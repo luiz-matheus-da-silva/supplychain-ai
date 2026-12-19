@@ -30,7 +30,10 @@ async function buildTestApp(execute: DeliveryAnalysisRunner['execute']) {
   registerErrorHandling(app);
 
   await app.register(
-    createAiRoutes(() => ({ execute })),
+    createAiRoutes(
+      () => ({ execute }),
+      () => ({ execute: vi.fn() }),
+    ),
     { prefix: '/api' },
   );
   await app.ready();

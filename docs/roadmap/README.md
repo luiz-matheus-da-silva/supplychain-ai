@@ -237,10 +237,10 @@ executando análises com métricas reais, evidências e fallback.
 
 ### Tarefas
 
-- [ ] Workflow Seller Intelligence (novo grafo, mesmo padrão do de entregas).
-- [ ] Consultar volume de pedidos, itens, atrasos e avaliações por vendedor.
-- [ ] Regras de **amostra mínima** e limitações de interpretação.
-- [ ] Schema de relatório específico para vendedores.
+- [x] Workflow Seller Intelligence (novo grafo, mesmo padrão do de entregas).
+- [x] Consultar volume de pedidos, itens, atrasos e avaliações por vendedor.
+- [x] Regras de **amostra mínima** e limitações de interpretação.
+- [x] Schema de relatório específico para vendedores.
 - [ ] Tabelas `ai_analyses` e `workflow_executions` (schema Drizzle + migration).
 - [ ] Persistir análises e execuções.
 - [ ] Endpoints para listar e abrir análises anteriores (`GET /api/ai/analyses`, `/:id`).

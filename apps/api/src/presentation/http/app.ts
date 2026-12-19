@@ -5,12 +5,14 @@ import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import type { OpenAPIV3 } from 'openapi-types';
 
 import type { DeliveryAnalysisRunner } from '../../application/ai/use-cases/run-delivery-analysis.js';
+import type { SellerAnalysisRunner } from '../../application/ai/use-cases/run-seller-analysis.js';
 import type { AnalyticsRepository } from '../../application/analytics/ports/analytics.repository.js';
 import type { OrdersRepository } from '../../application/orders/ports/orders.repository.js';
 import type { ProductsRepository } from '../../application/products/ports/products.repository.js';
 import type { SellersRepository } from '../../application/sellers/ports/sellers.repository.js';
 
 import { createLazyDeliveryAnalysisRunner } from '../../composition/delivery-analysis.composition.js';
+import { createLazySellerAnalysisRunner } from '../../composition/seller-analysis.composition.js';
 import { PostgresAnalyticsRepository } from '../../infrastructure/analytics/repositories/postgres-analytics.repository.js';
 import { env } from '../../infrastructure/config/env.js';
 import { PostgresOrdersRepository } from '../../infrastructure/orders/repositories/postgres-orders.repository.js';
@@ -38,6 +40,7 @@ interface BuildAppOptions {
   sellersRepository?: SellersRepository;
   /** Permite injetar um executor falso da análise de IA (útil em testes). */
   deliveryAnalysisRunner?: DeliveryAnalysisRunner;
+  sellerAnalysisRunner?: SellerAnalysisRunner;
   /** Logger pronto (ex.: um pino gravando num array, para inspecionar logs num teste). */
   loggerInstance?: FastifyBaseLogger;
 }
@@ -69,6 +72,10 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     ? () => options.deliveryAnalysisRunner as DeliveryAnalysisRunner
     : createLazyDeliveryAnalysisRunner(analyticsRepository);
 
+  const getSellerAnalysisRunner = options.sellerAnalysisRunner
+    ? () => options.sellerAnalysisRunner as SellerAnalysisRunner
+    : createLazySellerAnalysisRunner(sellersRepository);
+
   // POST é necessário para o endpoint de IA (o navegador faz preflight CORS).
   app.register(cors, {
     origin: env.CORS_ORIGIN,
@@ -93,7 +100,9 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   app.register(createOrdersRoutes(ordersRepository), { prefix: '/api' });
   app.register(createProductsRoutes(productsRepository), { prefix: '/api' });
   app.register(createSellersRoutes(sellersRepository), { prefix: '/api' });
-  app.register(createAiRoutes(getDeliveryAnalysisRunner), { prefix: '/api' });
+  app.register(createAiRoutes(getDeliveryAnalysisRunner, getSellerAnalysisRunner), {
+    prefix: '/api',
+  });
 
   return app;
 }

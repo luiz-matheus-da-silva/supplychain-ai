@@ -3,12 +3,15 @@ import type { FastifyPluginAsync } from 'fastify';
 import {
   AiAnalysisFailedError,
   AiServiceNotConfiguredError,
+  SellerNotFoundError,
 } from '../../../application/ai/errors.js';
 import type { DeliveryAnalysisRunner } from '../../../application/ai/use-cases/run-delivery-analysis.js';
+import type { SellerAnalysisRunner } from '../../../application/ai/use-cases/run-seller-analysis.js';
 
-import { ServiceUnavailableError } from '../errors/http-errors.js';
+import { NotFoundError, ServiceUnavailableError } from '../errors/http-errors.js';
 import { toAnalyticsDateFilter } from '../mappers/analytics-filter.mapper.js';
 import { deliveryAnalysisBodySchema } from '../schemas/delivery-analysis-body.schema.js';
+import { sellerAnalysisBodySchema } from '../schemas/seller-analysis-body.schema.js';
 import { parseRequest } from '../validation/parse-request.js';
 
 /**
@@ -20,6 +23,7 @@ import { parseRequest } from '../validation/parse-request.js';
  */
 export function createAiRoutes(
   getDeliveryAnalysisRunner: () => DeliveryAnalysisRunner,
+  getSellerAnalysisRunner: () => SellerAnalysisRunner,
 ): FastifyPluginAsync {
   return async (app) => {
     app.post('/ai/delivery-analysis', async (request) => {
@@ -42,6 +46,35 @@ export function createAiRoutes(
 
         if (error instanceof AiAnalysisFailedError) {
           throw new ServiceUnavailableError('AI_ANALYSIS_FAILED', error.message);
+        }
+
+        throw error;
+      }
+    });
+
+    app.post('/ai/seller-analysis', async (request) => {
+      // `sellerId` é obrigatório: cada execução analisa um vendedor.
+      const body = parseRequest(sellerAnalysisBodySchema, request.body, {
+        code: 'INVALID_BODY',
+        message: 'O corpo da requisição é inválido.',
+      });
+
+      try {
+        return await getSellerAnalysisRunner().execute({
+          sellerId: body.sellerId,
+          ...toAnalyticsDateFilter(body),
+        });
+      } catch (error) {
+        if (error instanceof AiServiceNotConfiguredError) {
+          throw new ServiceUnavailableError('AI_NOT_CONFIGURED', error.message);
+        }
+
+        if (error instanceof AiAnalysisFailedError) {
+          throw new ServiceUnavailableError('AI_ANALYSIS_FAILED', error.message);
+        }
+
+        if (error instanceof SellerNotFoundError) {
+          throw new NotFoundError('SELLER_NOT_FOUND', error.message);
         }
 
         throw error;
