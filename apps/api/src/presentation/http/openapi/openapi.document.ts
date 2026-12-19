@@ -350,6 +350,30 @@ export const openApiDocument = {
         averageReviewScore: nullableNumber,
         reviewCount: number,
       }),
+      DeliveryGroup: object({
+        key: { type: 'string', description: '"AL" (UF do cliente) ou "SP→AL" (vendedor → cliente).' },
+        totalDeliveredOrders: number,
+        lateDeliveredOrders: number,
+        lateDeliveryRate: number,
+        differenceVsNationalPp: {
+          type: 'number',
+          description: 'Taxa do grupo menos a nacional, em pontos percentuais.',
+        },
+        shareOfLateOrders: {
+          ...nullableNumber,
+          description: 'Percentual dos atrasos nacionais neste grupo; null se não houve atraso.',
+        },
+      }),
+      DeliveryBreakdown: object({
+        groups: { type: 'array', items: ref('DeliveryGroup') },
+        eligibleGroups: number,
+        omittedGroups: number,
+      }),
+      DeliveryBreakdowns: object({
+        customerState: ref('DeliveryBreakdown'),
+        route: ref('DeliveryBreakdown'),
+        limitations: { type: 'array', items: { type: 'string' } },
+      }),
       DeliveryAnalysisReport: object({
         metrics: object({
           totalDeliveredOrders: number,
@@ -359,6 +383,14 @@ export const openApiDocument = {
           averageDeliveryDays: nullableNumber,
           onTimeDeliveryRate: nullableNumber,
         }),
+        breakdowns: {
+          ...ref('DeliveryBreakdowns'),
+          nullable: true,
+          description:
+            'Onde os atrasos se concentram, calculado em código (UF do cliente e rota UF do vendedor → ' +
+            'UF do cliente). É null só quando a amostra é insuficiente. Continua preenchido quando ' +
+            'degraded está preenchido. Mostra concentração, não causa.',
+        },
         sufficiency: object({
           status: { type: 'string', enum: ['sufficient', 'limited', 'insufficient'] },
           isSufficient: { type: 'boolean' },

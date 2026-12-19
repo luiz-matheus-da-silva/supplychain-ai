@@ -144,4 +144,27 @@ describe('contrato OpenAPI', () => {
       expect(schemas, `schema ${match[1]} referenciado mas não definido`).toContain(match[1]);
     }
   });
+
+  it('documenta os recortes geográficos da análise de entregas e suas referências existem', () => {
+    const schemas = openApiDocument.components.schemas as Record<
+      string,
+      { properties?: Record<string, unknown> }
+    >;
+
+    expect(Object.keys(schemas.DeliveryAnalysisReport?.properties ?? {})).toContain('breakdowns');
+    expect(Object.keys(schemas.DeliveryBreakdowns?.properties ?? {})).toEqual([
+      'customerState',
+      'route',
+      'limitations',
+    ]);
+    expect(Object.keys(schemas.DeliveryGroup?.properties ?? {})).toEqual(
+      expect.arrayContaining([
+        'key',
+        'lateDeliveryRate',
+        'differenceVsNationalPp',
+        'shareOfLateOrders',
+      ]),
+    );
+    expect(schemas.DeliveryBreakdown).toBeDefined();
+  });
 });
