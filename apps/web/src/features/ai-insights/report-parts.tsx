@@ -185,7 +185,7 @@ export function ChartBlock({
 }) {
   return (
     <section className="min-w-0 space-y-3 rounded-xl border bg-card p-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
           <IconTile icon={icon} className="size-6" />
           {title}

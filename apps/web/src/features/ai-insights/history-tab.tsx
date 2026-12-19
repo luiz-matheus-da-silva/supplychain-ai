@@ -215,7 +215,7 @@ export function HistoryTab() {
                     <TableCell className="text-right whitespace-nowrap">
                       {formatDuration(item.durationMs)}
                     </TableCell>
-                    <TableCell className="max-w-md">
+                    <TableCell className="max-w-md whitespace-normal">
                       {item.errorMessage ? (
                         <p className="flex items-start gap-1.5 text-muted-foreground">
                           <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
