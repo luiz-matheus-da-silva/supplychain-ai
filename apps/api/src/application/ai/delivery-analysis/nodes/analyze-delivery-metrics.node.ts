@@ -1,6 +1,7 @@
 import type { DeliveryAnalysisChain } from '../../ports/delivery-analysis-chain.port.js';
 import { InvalidDeliveryAnalysisOutputError } from '../../errors.js';
 import type { DeliveryAnalysisStateType } from '../delivery-analysis.state.js';
+import { findUnsupportedPercentages } from '../rules/analysis-numbers.js';
 
 const MAX_ATTEMPTS = 2;
 
@@ -10,6 +11,9 @@ const MAX_ATTEMPTS = 2;
  * Recebe a cadeia pela porta `DeliveryAnalysisChain`, sem conhecer
  * LangChain nem Ollama.
  *
+ * A saída também é validada em código: percentuais citados no texto precisam ser os que a
+ * aplicação calculou. Divergência conta como saída inválida (retentada).
+ *
  * Erros de saída inválida são retentados até `MAX_ATTEMPTS`. Qualquer
  * outro erro (LLM indisponível, rede etc.) encerra imediatamente.
  * Em ambos os casos o nó termina com `status: 'failed'` em vez de
@@ -18,15 +22,28 @@ const MAX_ATTEMPTS = 2;
 export function createAnalyzeDeliveryMetricsNode(chain: DeliveryAnalysisChain) {
   return async function analyzeDeliveryMetrics(state: DeliveryAnalysisStateType) {
     // Guarda defensiva: este nó depende do nó anterior ter preenchido `metrics`.
-    if (!state.metrics) {
-      throw new Error('Não existem métricas disponíveis para realizar a análise.');
+    if (!state.metrics || !state.sufficiency) {
+      throw new Error('Métricas e suficiência são necessárias para realizar a análise.');
     }
+
+    const input = {
+      metrics: JSON.stringify(state.metrics, null, 2),
+      limitations:
+        state.sufficiency.reasons.length > 0
+          ? state.sufficiency.reasons.map((reason) => `- ${reason}`).join('\n')
+          : 'Nenhuma ressalva de amostra.',
+    };
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
-        const analysis = await chain.invoke({
-          metrics: JSON.stringify(state.metrics, null, 2),
-        });
+        const analysis = await chain.invoke(input);
+
+        const unsupported = findUnsupportedPercentages(analysis, state.metrics);
+        if (unsupported.length > 0) {
+          throw new InvalidDeliveryAnalysisOutputError(
+            `Percentuais fora das métricas calculadas: ${unsupported.join(', ')}.`,
+          );
+        }
 
         return { analysis, status: 'completed' as const };
       } catch (error) {

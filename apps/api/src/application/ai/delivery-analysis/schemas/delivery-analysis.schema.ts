@@ -20,6 +20,9 @@ export const DeliveryAnalysisSchema = z.object({
       rationale: z.string().min(1),
     }),
   ),
+
+  // Ressalvas que afetam a confiança da análise (amostra, dados ausentes, hipóteses).
+  limitations: z.array(z.string().min(1)),
 });
 
 export type DeliveryAnalysis = z.infer<typeof DeliveryAnalysisSchema>;

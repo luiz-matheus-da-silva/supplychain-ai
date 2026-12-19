@@ -337,7 +337,7 @@ export const openApiDocument = {
           nullable: true,
           additionalProperties: true,
           description:
-            'summary, riskLevel (low|moderate|high), findings[] e recommendations[]. ' +
+            'summary, riskLevel (low|moderate|high), findings[], recommendations[] e limitations[]. ' +
             'É null quando sufficiency.status é insufficient (a IA não é chamada) ou quando degraded está preenchido.',
         },
         degraded: {

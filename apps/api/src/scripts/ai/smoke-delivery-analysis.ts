@@ -24,6 +24,7 @@ async function smokeDeliveryAnalysis(): Promise<void> {
 
   const result = await chain.invoke({
     metrics: JSON.stringify(metrics, null, 2),
+    limitations: 'Nenhuma ressalva de amostra.',
   });
 
   // Mesmo com saída estruturada, validamos de novo na borda do script.

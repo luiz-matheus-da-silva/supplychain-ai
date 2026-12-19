@@ -184,6 +184,11 @@ para um analista operacional.
 - Priorize descobertas sustentadas por evidências.
 - Cada finding deve apresentar uma evidência concreta.
 - Cada recomendação deve explicar sua justificativa.
+- Liste em "limitations" todas as ressalvas de amostra informadas
+  e qualquer limitação dos indicadores que afete a confiança
+  (ex.: tempo médio indisponível, amostra pequena, dataset histórico).
+- Ao citar percentuais, use somente onTimeDeliveryRate e
+  lateDeliveryRate, exatamente como recebidos.
 - Não repita as mesmas informações desnecessariamente.
 - Não inclua informações que não estejam sustentadas
   pelos indicadores disponíveis.
@@ -201,6 +206,12 @@ Os indicadores abaixo foram calculados pela aplicação
 e representam a base factual desta análise:
 
 {metrics}
+
+# SAMPLE LIMITATIONS
+
+Ressalvas determinadas pela aplicação sobre o tamanho da amostra:
+
+{limitations}
 
 # ANALYSIS REQUEST
 

@@ -51,4 +51,5 @@ export const deliveryAnalysis: DeliveryAnalysis = {
       rationale: 'A taxa de atraso é de 20%.',
     },
   ],
+  limitations: ['Amostra de 100 pedidos; o recomendado é 385.'],
 };

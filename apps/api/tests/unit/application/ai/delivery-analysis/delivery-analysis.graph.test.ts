@@ -51,6 +51,7 @@ describe('DeliveryAnalysisGraph', () => {
     // formatadas como JSON...
     expect(fakeChain.invoke).toHaveBeenCalledWith({
       metrics: JSON.stringify(deliveryAnalysisMetrics, null, 2),
+      limitations: '- Amostra de 100 pedidos; o recomendado é 385.',
     });
 
     // ...e o State final guarda tudo.
@@ -173,6 +174,48 @@ describe('DeliveryAnalysisGraph', () => {
 
     // O 2º nó nunca chega a executar.
     expect(fakeChain.invoke).not.toHaveBeenCalled();
+  });
+
+  it('tenta de novo quando o texto cita um percentual que não veio das métricas', async () => {
+    const { graph, fakeChain } = setup();
+    // 99,04% é o erro real já observado: o correto era 90,04%.
+    const wrong = { ...deliveryAnalysis, summary: 'Taxa de atraso de 99,04% no período.' };
+    fakeChain.invoke.mockResolvedValueOnce(wrong).mockResolvedValueOnce(deliveryAnalysis);
+
+    const result = await graph.invoke({ request: deliveryRequest });
+
+    expect(fakeChain.invoke).toHaveBeenCalledTimes(2);
+    expect(result.status).toBe('completed');
+    expect(result.analysis).toEqual(deliveryAnalysis);
+  });
+
+  it('termina em failed quando o modelo insiste em percentuais inventados', async () => {
+    const { graph, fakeChain } = setup();
+    fakeChain.invoke.mockResolvedValue({
+      ...deliveryAnalysis,
+      summary: 'Atrasos de 55% das entregas.',
+    });
+
+    const result = await graph.invoke({ request: deliveryRequest });
+
+    expect(fakeChain.invoke).toHaveBeenCalledTimes(2);
+    expect(result.status).toBe('failed');
+    expect(result.analysis).toBeNull();
+    expect(result.error).toContain('55%');
+  });
+
+  it('informa ao modelo que não há ressalvas quando a amostra é suficiente', async () => {
+    const { graph, repo, fakeChain } = setup();
+    repo.getDeliveryMetrics.mockResolvedValue({
+      ...deliveryMetrics,
+      totalDeliveredOrders: 1000,
+      onTimeDeliveredOrders: 800,
+      lateDeliveredOrders: 200,
+    });
+
+    await graph.invoke({ request: deliveryRequest });
+
+    expect(fakeChain.invoke.mock.calls[0]?.[0].limitations).toBe('Nenhuma ressalva de amostra.');
   });
 
   it('termina em failed, sem lançar, quando o modelo está indisponível', async () => {

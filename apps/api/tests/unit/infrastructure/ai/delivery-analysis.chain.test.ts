@@ -1,8 +1,10 @@
 import type { ChatOllama } from '@langchain/ollama';
 import type { ChatPromptValueInterface } from '@langchain/core/prompt_values';
+import { OutputParserException } from '@langchain/core/output_parsers';
 import { RunnableLambda } from '@langchain/core/runnables';
 import { describe, expect, it, vi } from 'vitest';
 
+import { InvalidDeliveryAnalysisOutputError } from '#src/application/ai/errors.js';
 import { DeliveryAnalysisSchema } from '#src/application/ai/delivery-analysis/schemas/delivery-analysis.schema.js';
 import { createDeliveryAnalysisChain } from '#src/infrastructure/ai/chains/delivery-analysis.chain.js';
 
@@ -19,13 +21,13 @@ import {
  * método e devolve um Runnable simples. Assim testamos a montagem da cadeia
  * (prompt -> modelo -> saída), e não o modelo de linguagem.
  */
-function createFakeModel() {
+function createFakeModel(behavior: () => Promise<unknown> = async () => deliveryAnalysis) {
   // Guarda o que o "modelo" recebeu do prompt, para inspecionarmos depois.
   const receivedPrompts: ChatPromptValueInterface[] = [];
 
   const structuredModel = RunnableLambda.from(async (prompt: ChatPromptValueInterface) => {
     receivedPrompts.push(prompt);
-    return deliveryAnalysis;
+    return behavior();
   });
 
   const withStructuredOutput = vi.fn().mockReturnValue(structuredModel);
@@ -51,7 +53,9 @@ describe('createDeliveryAnalysisChain', () => {
     const chain = createDeliveryAnalysisChain(model);
     const metrics = JSON.stringify(deliveryMetrics, null, 2);
 
-    const result = await chain.invoke({ metrics });
+    const limitations = '- Amostra de 100 pedidos; o recomendado é 385.';
+
+    const result = await chain.invoke({ metrics, limitations });
 
     // A saída do "modelo" atravessa a cadeia intacta.
     expect(result).toEqual(deliveryAnalysis);
@@ -63,5 +67,27 @@ describe('createDeliveryAnalysisChain', () => {
     // ...e a variável {metrics} foi substituída pelo JSON das métricas.
     expect(messages[1]?.content).toContain(metrics);
     expect(messages[1]?.content).not.toContain('{metrics}');
+    expect(messages[1]?.content).toContain(limitations);
+    expect(messages[1]?.content).not.toContain('{limitations}');
+  });
+
+  it('traduz saída fora do schema para InvalidDeliveryAnalysisOutputError', async () => {
+    const { model } = createFakeModel(async () => {
+      throw new OutputParserException('JSON inválido');
+    });
+
+    await expect(
+      createDeliveryAnalysisChain(model).invoke({ metrics: '{}', limitations: '-' }),
+    ).rejects.toBeInstanceOf(InvalidDeliveryAnalysisOutputError);
+  });
+
+  it('deixa passar erros que não são de saída inválida (ex.: modelo indisponível)', async () => {
+    const { model } = createFakeModel(async () => {
+      throw new Error('connect ECONNREFUSED');
+    });
+
+    await expect(
+      createDeliveryAnalysisChain(model).invoke({ metrics: '{}', limitations: '-' }),
+    ).rejects.toThrow('ECONNREFUSED');
   });
 });
