@@ -12,6 +12,14 @@ com nível de risco, evidências e recomendações.
 > Os cálculos oficiais são feitos pela aplicação, não pelo modelo de IA. O modelo
 > só interpreta números que já foram calculados.
 
+> **Projeto educacional e sem fins comerciais.** Os dados vêm do _Brazilian
+> E-Commerce Public Dataset by Olist_ (Kaggle), licenciado sob
+> [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): uso não
+> comercial, com atribuição e compartilhamento pela mesma licença. O dataset
+> **não** está neste repositório; veja [`docs/dados`](docs/dados/README.md) para
+> baixá-lo. O código é distribuído sob a licença [MIT](LICENSE), que não se
+> estende aos dados.
+
 ---
 
 ## Sumário
