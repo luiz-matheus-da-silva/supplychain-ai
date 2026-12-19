@@ -481,8 +481,8 @@ inspeção, como os outros dois.
 
 ## Como ficou e o que mudou em relação ao plano
 
-Os sete passos foram feitos nesta ordem, um commit por passo (mais duas correções vindas da
-execução real, descritas abaixo). Tudo o que o plano chamava de "código" ficou em código: o modelo
+Os sete passos foram feitos nesta ordem, um commit por passo (mais correções vindas da execução
+real e o validador de quantidades, descritos abaixo). Tudo o que o plano chamava de "código" ficou em código: o modelo
 só recebe `variations` pronto e nenhuma variação sai dele.
 
 ### Desvios do plano
@@ -550,25 +550,40 @@ capturado), e o que cada uma ensinou:
 3. **Completou (42 s)**, sem degradar, com a direção (`growth`), os percentuais e as categorias
    corretos, e sem tom de previsão.
 
-**Limitação conhecida, registrada em vez de escondida:** nessa execução completa, dois achados
-trazem **quantidades inventadas** ("aumento de 4314 pedidos", "R$ 431.400 na receita" por
-categoria, que a aplicação não calculou). O validador não as pega porque, por decisão do plano,
-só confere **percentuais, categorias e tom de previsão**: quantidades e valores são citados de
-formas demais para uma regra confiável. A tela nunca depende desse texto: os KPIs, o gráfico de
-ganhos e perdas e a tabela alternativa vêm da aplicação, e o texto do modelo é rotulado como
-"interpretação feita pelo modelo local". Um validador de quantidades só vale a pena com um modelo
-mais forte ou se o erro persistir na prática.
+**Limitação encontrada e depois tratada:** nessa execução completa, dois achados traziam
+**quantidades inventadas** ("aumento de 4314 pedidos", "R$ 431.400 na receita" por categoria, que a
+aplicação nunca calculou). O plano deixava quantidades fora da conferência. Depois da execução real
+isso mudou: `findUnsupportedQuantities` confere **pedidos e itens** colados à unidade ("4.314
+pedidos") e **valores em reais** ("R$ 431.400", "R$ 5,6 milhões", com tolerância de arredondamento),
+contra receita, ticket, contagens e itens por categoria calculados (e os inteiros que a própria
+aplicação escreveu nas ressalvas). O prompt também diz que pedidos e receita existem só no total
+de cada período; por categoria o modelo recebe apenas itens.
+
+4. **Completou (65 s) com o validador de quantidades ativo**: variação de itens 30.748, de 16.302
+   para 47.050; pedidos 26.604, de 14.425 para 41.029; receita de R$ 2.040.460,34 para
+   R$ 5.633.166,20 (+R$ 3.592.705,86). Todas as quantidades do texto são as calculadas, e os itens
+   por categoria (3.114 em `beleza_saude`, 3.071 em `cama_mesa_banho`) também. A execução foi gravada
+   no histórico e reaberta pela aba **Histórico**.
+
+O que o validador continua **sem** pegar é o **sentido** de uma frase com números certos (o mesmo
+limite do capítulo 13), e números sem unidade colada ("de 30748 para 47050").
 
 Também confirmado: categoria inexistente devolve `404 CATEGORY_NOT_FOUND`; períodos sobrepostos ou
 curtos demais devolvem `400 INVALID_BODY`; amostra insuficiente não chama o modelo e traz
 `variations: null`.
 
+### Conferência visual
+
+Feita com Playwright (Chromium) em **1280 e 390 px, nos temas claro e escuro**, abrindo a análise
+real pelo Histórico: sem rolagem horizontal em nenhuma das quatro combinações. Dois ajustes saíram
+daí: o resumo da tabela do histórico não quebrava linha (e cortava o botão "Abrir"), e no celular o
+título do gráfico ficava espremido ao lado dos botões de medida. Capturas em
+[`docs/screenshots`](../screenshots/).
+
 ### Pendências assumidas
 
-- **Conferência visual** da tela em 1280 e 390 px, nos dois temas: não foi feita em navegador; a
-  tela foi validada por testes com a API simulada e pelo `tsc`. Vale uma olhada manual.
-- Um validador de **quantidades** (ver acima) e o de **sentido** (como no capítulo 13) ficam para
-  a Etapa 2.
+- Um validador de **sentido** (não só de existência do número) e de números sem unidade colada
+  ficam para a Etapa 2, só se o erro aparecer na prática ou com um modelo mais forte.
 
 ## Etapa 2 (só depois, fora deste plano)
 
