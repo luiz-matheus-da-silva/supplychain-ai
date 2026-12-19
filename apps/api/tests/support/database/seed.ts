@@ -19,7 +19,7 @@ export interface SeedOrder {
   id: string;
   status?: string;
   /** UF do cliente (padrão SP). */
-  customerState?: string;
+  customerState?: string | null;
   purchase: string;
   delivered?: string | null;
   estimated?: string | null;
@@ -34,7 +34,7 @@ export async function seedOrder(pool: Pool, order: SeedOrder): Promise<void> {
   await pool.query(
     `INSERT INTO customers (customer_id, customer_unique_id, city, state)
      VALUES ($1, $1, 'sao paulo', $2) ON CONFLICT DO NOTHING`,
-    [customerId, order.customerState ?? 'SP'],
+    [customerId, order.customerState === undefined ? 'SP' : order.customerState],
   );
 
   await pool.query(
