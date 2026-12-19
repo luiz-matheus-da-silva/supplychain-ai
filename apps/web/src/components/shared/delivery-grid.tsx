@@ -26,7 +26,7 @@ export function DeliveryGrid({
             key={index}
             className={cn(
               'aspect-square rounded-[2px]',
-              index >= 100 - lateCells ? 'bg-destructive' : 'bg-success/25',
+              index >= 100 - lateCells ? 'bg-destructive/80' : 'bg-success/20',
             )}
           />
         ))}

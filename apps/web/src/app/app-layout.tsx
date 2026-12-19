@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 
+import logoMark from '@/assets/brand/supplychain-ai-mark.png';
 import {
   Sidebar,
   SidebarContent,
@@ -52,7 +53,7 @@ function Navigation() {
               <SidebarMenuButton
                 asChild
                 isActive={active}
-                className="h-11 data-active:bg-primary data-active:text-primary-foreground md:h-9"
+                className="h-11 data-active:bg-primary/15 data-active:font-medium data-active:text-sidebar-primary md:h-9"
               >
                 <Link
                   to={to}
@@ -78,14 +79,20 @@ export function AppLayout() {
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader className="gap-2 px-4 py-5">
-          <p className="text-lg font-bold tracking-tight [font-stretch:115%]">SupplyChainAI</p>
-          <div aria-hidden className="relative h-3">
-            <span className="absolute inset-x-0 top-1/2 h-px bg-input" />
-            <span className="absolute top-1/2 left-1/2 h-1 w-1/5 -translate-y-1/2 bg-destructive" />
-            <span className="absolute left-1/2 h-3 w-0.5 bg-foreground" />
-          </div>
-          <p className="text-xs text-muted-foreground">Prometido × entregue</p>
+        <SidebarHeader className="gap-3 px-4 py-5">
+          {/* O símbolo tem azul-marinho: sobre a sidebar escura ele precisa de um fundo claro. */}
+          <Link
+            to="/"
+            aria-label="SupplyChainAI, ir ao dashboard"
+            className="flex items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-foreground">
+              <img src={logoMark} alt="" width={32} height={32} className="size-8" />
+            </span>
+            <span className="text-lg font-bold tracking-tight [font-stretch:115%]">
+              SupplyChainAI
+            </span>
+          </Link>
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>

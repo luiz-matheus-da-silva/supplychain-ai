@@ -12,7 +12,11 @@ describe('layout e navegação', () => {
     mockApi();
     renderApp('/');
 
-    expect(screen.getByText('Prometido × entregue')).toBeInTheDocument();
+    expect(screen.queryByText('Prometido × entregue')).not.toBeInTheDocument();
+    // A marca leva ao dashboard e fica fora do menu principal.
+    const brand = screen.getByRole('link', { name: 'SupplyChainAI, ir ao dashboard' });
+    expect(brand).toHaveAttribute('href', '/');
+    expect(within(nav()).queryByRole('link', { name: /SupplyChainAI/ })).not.toBeInTheDocument();
     expect(within(nav()).getAllByRole('link')).toHaveLength(7);
     expect(within(nav()).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
       'aria-current',

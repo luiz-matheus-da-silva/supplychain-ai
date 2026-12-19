@@ -101,6 +101,84 @@
     --status-approved: oklch(0.5 0.15 350);
 }
 
+/*
+ * Paleta da marca (logo SupplyChainAI), organizada em ESCALAS de tom. Uma paleta não é cinco
+ * cores a 100%: o brilho máximo fica para o que importa e o resto desce por degraus.
+ *
+ * Os cinco papéis da marca estão marcados com (marca); o resto são degraus da mesma família.
+ */
+:root {
+    /* Slate: superfícies, bordas e texto. Do mais escuro ao mais claro. */
+    --slate-950: #090d16; /* (marca) Slate Void: canvas */
+    --slate-900: #0f172a; /* (marca) Obsidian Slate: cards e sidebar */
+    --slate-850: #141d31; /* elevado: popover, hover, cabeçalho de tabela */
+    --slate-800: #1b2740; /* bordas e superfícies secundárias */
+    --slate-700: #2a3a57; /* borda em destaque */
+    --slate-600: #566784; /* borda de campo de formulário (3:1) */
+    --slate-400: #8b9bb5; /* texto secundário */
+    --slate-300: #b4c0d4; /* texto da sidebar */
+    --slate-200: #dce3ee; /* texto do corpo */
+    --slate-50: #f8fafc; /* (marca) Crisp Alabaster: títulos e KPIs */
+
+    /* Ciano: IA, fluxo e ação. */
+    --cyan-400: #38bdf8;
+    --cyan-500: #0ea5e9; /* (marca) Signal Cyan */
+
+    /* Esmeralda: eficiência, no prazo. */
+    --emerald-500: #10b981; /* (marca) Ledger Emerald */
+}
+
+/*
+ * Tema escuro, o tema da marca. Cor só com significado: esmeralda = no prazo, vermelho = atraso,
+ * âmbar = ressalva sobre o dado, ciano = IA e ação.
+ *
+ * Hierarquia por tom, não por contraste máximo:
+ *   Alabaster (títulos e KPIs) > slate-200 (corpo) > slate-400 (secundário).
+ * Preenchimentos de cor usam o tom cheio só em botão; o resto entra como tinta (10 a 25%).
+ * Texto sobre ciano e esmeralda sólidos usa Slate Void (7:1); branco sobre ciano daria 2,8:1.
+ */
+.dark {
+    color-scheme: dark;
+    --background: var(--slate-950);
+    --foreground: var(--slate-200);
+    --card: var(--slate-900);
+    --card-foreground: var(--slate-200);
+    --popover: var(--slate-850);
+    --popover-foreground: var(--slate-200);
+    --primary: var(--cyan-500);
+    --primary-foreground: var(--slate-950);
+    --secondary: var(--slate-800);
+    --secondary-foreground: var(--slate-200);
+    --muted: var(--slate-850);
+    --muted-foreground: var(--slate-400);
+    --accent: var(--slate-800);
+    --accent-foreground: var(--slate-50);
+    --destructive: #e87979;
+    --success: var(--emerald-500);
+    --warning: #e8b84a;
+    --info: #5bb8f0;
+    --border: var(--slate-800);
+    --input: var(--slate-600);
+    --ring: var(--cyan-500);
+    --chart-1: var(--cyan-500);
+    --chart-2: var(--emerald-500);
+    --chart-3: #e87979;
+    --chart-4: #e8b84a;
+    --chart-5: var(--slate-600);
+    --sidebar: var(--slate-900);
+    --sidebar-foreground: var(--slate-300);
+    --sidebar-primary: var(--cyan-400);
+    --sidebar-primary-foreground: var(--slate-950);
+    --sidebar-accent: var(--slate-800);
+    --sidebar-accent-foreground: var(--slate-50);
+    --sidebar-border: var(--slate-800);
+    --sidebar-ring: var(--cyan-500);
+    /* Estados intermediários do pedido: tons frios da própria família, sem matizes novos. */
+    --status-invoiced: #9aa9f0;
+    --status-processing: #62c3c0;
+    --status-approved: #7fb5e8;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -119,6 +197,12 @@
   h2,
   [data-slot='card-title'] {
     font-stretch: 115%;
+  }
+
+  .dark h1,
+  .dark h2,
+  .dark [data-slot='card-title'] {
+    color: var(--slate-50);
   }
 
   [data-slot='table-head'] {

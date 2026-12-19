@@ -21,6 +21,8 @@ src/
   test/         testes e simulação da API
 ```
 
+Marca, logo e paleta (escalas de tom e papéis): [`docs/brand/README.md`](../../docs/brand/README.md).
+
 Cada feature tem `api.ts` (schema Zod, tipos e hook) e a página.
 
 ## Como rodar (a partir da raiz do repositório)
