@@ -384,6 +384,7 @@ describe('AI Insights', () => {
             reasons: ['Nenhum pedido entregue no período.'],
           },
           analysis: null,
+          breakdowns: null,
         },
       }),
     });
@@ -413,7 +414,55 @@ describe('AI Insights', () => {
 
     expect(await screen.findByText('Análise não concluída')).toBeInTheDocument();
     expect(screen.getByText('A interpretação por IA não foi concluída.')).toBeInTheDocument();
-    expect(screen.getByText('Taxa de atraso')).toBeInTheDocument();
+    expect(screen.getAllByText('Taxa de atraso').length).toBeGreaterThan(0);
+    // Os recortes são calculados em código: continuam na tela mesmo sem a interpretação da IA.
+    expect(screen.getByText('Onde os atrasos se concentram')).toBeInTheDocument();
+    expect(screen.getByText('AL')).toBeInTheDocument();
+  });
+
+  it('mostra onde os atrasos se concentram, com diferença para a média e sem inventar causa', async () => {
+    mockApi({ '/api/ai/delivery-analysis': () => ({ body: fixtures.deliveryReport }) });
+    renderApp('/ai-insights');
+
+    await run();
+
+    expect(await screen.findByText('Onde os atrasos se concentram')).toBeInTheDocument();
+    expect(screen.getByText('Por UF do cliente')).toBeInTheDocument();
+    const row = screen.getByRole('row', { name: /AL/ });
+    expect(within(row).getByText('50%')).toBeInTheDocument();
+    expect(within(row).getByText('+40 p.p.')).toBeInTheDocument();
+    expect(within(row).getByText('25%')).toBeInTheDocument();
+    // Diferença negativa com sinal e participação ausente sem fingir 0%.
+    const sp = screen.getByRole('row', { name: /SP/ });
+    expect(within(sp).getByText('−8 p.p.')).toBeInTheDocument();
+    expect(within(sp).getByText('—')).toBeInTheDocument();
+    // Ressalvas calculadas pela aplicação e contagem de grupos fora da amostra mínima.
+    expect(screen.getByText('Os recortes mostram onde, não por quê.')).toBeInTheDocument();
+    expect(screen.getByText(/2 de 4 grupos com amostra mínima/)).toBeInTheDocument();
+  });
+
+  it('explica o recorte vazio em vez de mostrar uma tabela sem linhas', async () => {
+    mockApi({ '/api/ai/delivery-analysis': () => ({ body: fixtures.deliveryReport }) });
+    renderApp('/ai-insights');
+
+    await run();
+
+    expect(await screen.findByText(/Nenhum grupo tem entregas suficientes/)).toBeInTheDocument();
+    expect(screen.getByText(/30 ficaram abaixo da amostra mínima/)).toBeInTheDocument();
+  });
+
+  it('não mostra recortes quando a amostra é insuficiente', async () => {
+    mockApi({
+      '/api/ai/delivery-analysis': () => ({
+        body: { ...fixtures.deliveryReport, breakdowns: null, analysis: null },
+      }),
+    });
+    renderApp('/ai-insights');
+
+    await run();
+
+    expect(await screen.findByText('Evidências numéricas')).toBeInTheDocument();
+    expect(screen.queryByText('Onde os atrasos se concentram')).not.toBeInTheDocument();
   });
 
   it('explica quando o modelo de IA não está configurado', async () => {

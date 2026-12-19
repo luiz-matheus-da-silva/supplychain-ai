@@ -185,6 +185,32 @@ export const deliveryReport = {
     averageDeliveryDays: 12.5,
     onTimeDeliveryRate: 90,
   },
+  breakdowns: {
+    customerState: {
+      groups: [
+        {
+          key: 'AL',
+          totalDeliveredOrders: 200,
+          lateDeliveredOrders: 100,
+          lateDeliveryRate: 50,
+          differenceVsNationalPp: 40,
+          shareOfLateOrders: 25,
+        },
+        {
+          key: 'SP',
+          totalDeliveredOrders: 500,
+          lateDeliveredOrders: 10,
+          lateDeliveryRate: 2,
+          differenceVsNationalPp: -8,
+          shareOfLateOrders: null,
+        },
+      ],
+      eligibleGroups: 4,
+      omittedGroups: 20,
+    },
+    route: { groups: [], eligibleGroups: 0, omittedGroups: 30 },
+    limitations: ['Os recortes mostram onde, não por quê.'],
+  },
   sufficiency: sufficientSample,
   analysis: {
     summary: 'A taxa de atraso é de 10%, um ponto de atenção moderado.',

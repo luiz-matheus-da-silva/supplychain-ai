@@ -19,6 +19,9 @@ export const formatNumber = (value: number | null) =>
   value === null ? MISSING : decimal.format(value);
 export const formatPercent = (value: number | null) =>
   value === null ? MISSING : `${decimal.format(value)}%`;
+/** Diferença em pontos percentuais, sempre com sinal: "+10,5 p.p.", "−2 p.p.". */
+export const formatPoints = (value: number) =>
+  `${value > 0 ? '+' : value < 0 ? '−' : ''}${decimal.format(Math.abs(value))} p.p.`;
 export const formatDate = (value: string | null) =>
   value === null ? MISSING : date.format(new Date(value));
 export const formatDateTime = (value: string | null) =>

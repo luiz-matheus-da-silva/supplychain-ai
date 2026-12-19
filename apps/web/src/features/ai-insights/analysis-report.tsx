@@ -33,7 +33,7 @@ const PRIORITY_LABELS: Record<Recommendation['priority'], string> = {
   low: 'Prioridade baixa',
 };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="grid gap-2 py-4 md:grid-cols-[1fr_3fr]">
       <h2 className="text-sm font-semibold">{title}</h2>
@@ -52,6 +52,7 @@ export function AnalysisReport({
   analysis,
   levelLabel,
   metricLines,
+  evidenceExtras,
   insufficientText,
 }: {
   sufficiency: Sufficiency;
@@ -60,6 +61,8 @@ export function AnalysisReport({
   /** Ex.: "Risco moderado". Só existe quando há análise. */
   levelLabel?: string;
   metricLines: LedgerLine[];
+  /** Seções calculadas pela aplicação que complementam as evidências (ex.: recortes). Vêm antes da IA. */
+  evidenceExtras?: ReactNode;
   insufficientText: string;
 }) {
   return (
@@ -81,6 +84,8 @@ export function AnalysisReport({
         <Section title="Evidências numéricas">
           <Ledger lines={metricLines} />
         </Section>
+
+        {evidenceExtras}
 
         {degraded && (
           <Section title="Interpretação por IA">

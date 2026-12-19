@@ -21,6 +21,7 @@ import {
 } from '@/lib/format';
 
 import { AnalysisError, AnalysisReport } from './analysis-report';
+import { DeliveryBreakdownsSection } from './delivery-breakdowns';
 import {
   useDeliveryAnalysis,
   useSellerAnalysis,
@@ -108,6 +109,9 @@ function DeliveryTab({ from, to }: { from?: string | undefined; to?: string | un
           analysis={report.analysis}
           {...(report.analysis && { levelLabel: RISK_LABELS[report.analysis.riskLevel] })}
           metricLines={deliveryLines(report)}
+          evidenceExtras={
+            report.breakdowns && <DeliveryBreakdownsSection breakdowns={report.breakdowns} />
+          }
           insufficientText="Há poucos pedidos entregues no período para uma conclusão responsável, então o modelo não foi chamado."
         />
       )}

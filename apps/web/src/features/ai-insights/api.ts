@@ -24,6 +24,28 @@ const recommendationsSchema = z.array(
 // Preenchido quando o modelo falhou: as métricas continuam válidas, a análise é nula.
 const degradedSchema = z.object({ reason: z.string() }).nullable();
 
+const deliveryGroupSchema = z.object({
+  key: z.string(),
+  totalDeliveredOrders: z.number(),
+  lateDeliveredOrders: z.number(),
+  lateDeliveryRate: z.number(),
+  differenceVsNationalPp: z.number(),
+  shareOfLateOrders: z.number().nullable(),
+});
+
+const deliveryBreakdownSchema = z.object({
+  groups: z.array(deliveryGroupSchema),
+  eligibleGroups: z.number(),
+  omittedGroups: z.number(),
+});
+
+// Onde os atrasos se concentram. Calculado pela aplicação, nunca pelo modelo.
+const deliveryBreakdownsSchema = z.object({
+  customerState: deliveryBreakdownSchema,
+  route: deliveryBreakdownSchema,
+  limitations: z.array(z.string()),
+});
+
 const deliveryReportSchema = z.object({
   metrics: z.object({
     totalDeliveredOrders: z.number(),
@@ -33,6 +55,8 @@ const deliveryReportSchema = z.object({
     averageDeliveryDays: z.number().nullable(),
     onTimeDeliveryRate: z.number().nullable(),
   }),
+  // `null` só quando a amostra é insuficiente (os recortes nem são consultados).
+  breakdowns: deliveryBreakdownsSchema.nullable(),
   sufficiency: sufficiencySchema,
   analysis: z
     .object({
@@ -75,6 +99,8 @@ const sellerReportSchema = z.object({
 });
 
 export type DeliveryReport = z.infer<typeof deliveryReportSchema>;
+export type DeliveryBreakdowns = z.infer<typeof deliveryBreakdownsSchema>;
+export type DeliveryBreakdown = z.infer<typeof deliveryBreakdownSchema>;
 export type SellerReport = z.infer<typeof sellerReportSchema>;
 
 export interface Period {
