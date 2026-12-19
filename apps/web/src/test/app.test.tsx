@@ -266,6 +266,22 @@ describe('categorias', () => {
   });
 });
 
+describe('tema', () => {
+  it('alterna entre escuro e claro e lembra a escolha', async () => {
+    document.documentElement.classList.add('dark');
+    mockApi();
+    renderApp('/');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Mudar para o tema claro' }));
+    expect(document.documentElement).not.toHaveClass('dark');
+    expect(localStorage.getItem('theme')).toBe('light');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mudar para o tema escuro' }));
+    expect(document.documentElement).toHaveClass('dark');
+    expect(localStorage.getItem('theme')).toBe('dark');
+  });
+});
+
 describe('vendedores', () => {
   it('envia os filtros com os nomes do contrato', async () => {
     const calls = mockApi();

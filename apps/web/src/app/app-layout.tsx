@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 
+import { ThemeToggle } from '@/components/shared/theme-toggle';
 import logoMark from '@/assets/brand/supplychain-ai-mark.png';
 import {
   Sidebar,
@@ -89,9 +90,7 @@ export function AppLayout() {
             <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-foreground">
               <img src={logoMark} alt="" width={32} height={32} className="size-8" />
             </span>
-            <span className="text-lg font-bold tracking-tight [font-stretch:115%]">
-              SupplyChainAI
-            </span>
+            <span className="text-lg font-bold tracking-tight">SupplyChainAI</span>
           </Link>
         </SidebarHeader>
         <SidebarContent>
@@ -109,6 +108,7 @@ export function AppLayout() {
         <header className="flex h-12 items-center gap-2 border-b px-4">
           <SidebarTrigger aria-label="Alternar menu" className="size-11 md:size-8" />
           <p className="text-sm text-muted-foreground">{section}</p>
+          <ThemeToggle />
         </header>
         <div className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-6">
           <Outlet />
