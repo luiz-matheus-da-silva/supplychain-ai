@@ -17,11 +17,15 @@ collect_seller_metrics          → SellersRepository.list({ sellerId, limit: 1,
 check_seller_data_sufficiency   → regra pura (rules/data-sufficiency.ts), sem IA
   │                                preenche `sufficiency` (sufficient | limited | insufficient)
   │
-  ├── sufficient ou limited ──► analyze_seller_metrics → SellerAnalysisChain.invoke
-  │                              até 2 tentativas se a saída for inválida
+  ├── continue (sufficient ou limited) ──► collect_seller_insights
+  │                                          pares e pedidos do vendedor, em paralelo; preenche `insights`
+  │                                          (comparação, notas, nota por prazo, tendência), tudo em código
+  │                                          ▼
+  │                                        analyze_seller_metrics → SellerAnalysisChain.invoke
+  │                              até 2 tentativas se a saída for inválida ou citar percentual inventado
   │                              `status = 'completed'` (ou 'failed' se o modelo falhar: resultado degradado)
   │
-  └── insufficient ───────────► insufficient_seller_data_report (sem chamar a IA)
+  └── insufficient ─────────────────────► insufficient_seller_data_report (sem chamar a IA nem consultar os pares)
                                  `status = 'insufficient_data'`, `analysis` fica nulo
   ▼
 END
@@ -41,6 +45,26 @@ END
 Os cortes (`10`, `30`, `30`, `10`) são regras de negócio, não cálculo estatístico, e ficam
 como constantes nomeadas em `rules/data-sufficiency.ts`. Não reaproveitam os 385 pedidos do
 grafo de entregas: um vendedor típico do Olist tem poucos pedidos.
+
+## Insights (comparação, notas e tendência)
+
+O nó `collect_seller_insights` chama `SellerInsightsRepository` (porta própria, separada de
+`SellersRepository`) e monta `insights` com `rules/seller-insights.ts`, sem IA:
+
+- **Comparação com os pares**: mediana, P25, P75 e `betterThanPeersPercent` da taxa de atraso e da
+  nota, só com pares acima dos mínimos (30 pedidos elegíveis / 10 avaliações) e ao menos 30 pares.
+- **Distribuição das notas** (1 a 5) e quanto é negativo, neutro e positivo.
+- **Nota por prazo**: nota média no prazo e com atraso (grupos com menos de 10 avaliações: `null`).
+- **Tendência por trimestre** (UTC, janela de 8): os 2 trimestres mais recentes contra os anteriores,
+  com limiares de 5 p.p. e 0,3 ponto.
+
+`insights` sai na resposta como campo irmão de `metrics`, é `null` quando a amostra é insuficiente e
+**continua** na resposta quando o modelo degrada. Depois da resposta, `rules/seller-analysis-numbers.ts`
+confere os percentuais do texto contra os números recebidos (util compartilhado com o grafo de
+entregas); percentual inventado conta como saída inválida e dispara nova tentativa.
+
+Plano, desvios, medições e a execução real em
+[`docs/langgraph/13-plano-seller-intelligence.md`](../../../../../../docs/langgraph/13-plano-seller-intelligence.md).
 
 ## Fallback
 

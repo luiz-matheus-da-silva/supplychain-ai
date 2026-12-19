@@ -268,21 +268,21 @@ de iterações.
 > **Marco do MVP:** ao fim desta Sprint o usuário explora indicadores históricos e
 > executa uma análise de entregas com IA, com evidências e fallback.
 
-### Etapa 1 - Comparação, notas e tendência na Seller Intelligence (planejada)
+### Etapa 1 - Comparação, notas e tendência na Seller Intelligence (concluída)
 
 A IA recebe só seis números do próprio vendedor e o prompt a proíbe de comparar. Plano completo,
 com State, nós, regras, falhas, tela e testes, em
 [`docs/langgraph/13-plano-seller-intelligence.md`](../langgraph/13-plano-seller-intelligence.md).
 
-- [ ] Regra pura `seller-insights` (comparação com os pares, distribuição das notas, nota por
+- [x] Regra pura `seller-insights` (comparação com os pares, distribuição das notas, nota por
       prazo e tendência por trimestre), calculada em código.
-- [ ] Porta `SellerInsightsRepository` (pares e pedidos do vendedor), testada em PostgreSQL real.
-- [ ] Nó `collect_seller_insights` entre a suficiência e a análise (não roda no caminho sem IA).
-- [ ] Prompt com regra de linguagem (associação, nunca causa) e conferência de percentuais
+- [x] Porta `SellerInsightsRepository` (pares e pedidos do vendedor), testada em PostgreSQL real.
+- [x] Nó `collect_seller_insights` entre a suficiência e a análise (não roda no caminho sem IA).
+- [x] Prompt com regra de linguagem (associação, nunca causa) e conferência de percentuais
       também no grafo de vendedor.
-- [ ] `insights` (campo irmão de `metrics`) na resposta e no OpenAPI.
-- [ ] Gráficos na tela AI Insights (visíveis também quando a IA degrada).
-- [ ] Execução real com o Ollama documentada.
+- [x] `insights` (campo irmão de `metrics`) na resposta e no OpenAPI.
+- [x] Gráficos na tela AI Insights (visíveis também quando a IA degrada).
+- [x] Execução real com o Ollama documentada.
 
 Etapa 2, só depois: texto dos comentários e laço de investigação.
 

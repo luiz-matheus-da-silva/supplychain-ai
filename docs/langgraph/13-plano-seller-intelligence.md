@@ -1,8 +1,9 @@
 # 13 - Seller Intelligence com comparação, notas e tendência
 
-> **Estado: planejado, ainda não implementado.** Segue o roteiro "como pensar antes de criar um
-> grafo": objetivo, entradas, saídas, State, nós, decisões, falhas, testes. Ao implementar, os
-> desvios entram no fim do capítulo, como foi feito no [capítulo 12](12-plano-recortes-geograficos.md).
+> **Estado: implementado.** O capítulo nasceu como plano (roteiro "como pensar antes de criar um
+> grafo": objetivo, entradas, saídas, State, nós, decisões, falhas, testes) e foi seguido, com os
+> desvios, as medições e a execução real registrados em
+> [Como ficou](#como-ficou-e-o-que-mudou-em-relação-ao-plano), no fim do capítulo.
 
 ## Por que fazer
 
@@ -311,6 +312,78 @@ Tela: gráficos com dados, estado sem pares, tendência insuficiente e relatóri
   contingência é materializar as contagens por vendedor, e isso exige nova decisão.
 - **Mediana de pares com viés de amostra** (vendedores pequenos têm taxas extremas). Mitigação:
   só entram pares acima dos mínimos e o corte aparece nas `limitations`.
+
+## Como ficou e o que mudou em relação ao plano
+
+Os sete passos foram feitos nesta ordem, um commit por passo. Tudo o que o plano chamava de
+"código" ficou em código: o modelo só recebe `insights` pronto e nenhum número sai dele.
+
+### Desvios do plano
+
+| Plano                                      | Como ficou                                                                                                                     | Por quê                                                                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Aresta condicional com as chaves antigas   | `routeBySellerSufficiency` devolve **`'continue'`** ou `'insufficient'`                                                        | com o novo nó no meio, "analisar" deixou de descrever o destino; o nome novo descreve a decisão, não o próximo nó                 |
+| Consulta de pares com o planner padrão     | `queryWithoutJit`: `pool.connect()` + `BEGIN` / `SET LOCAL jit = off` / `COMMIT`                                               | o planner estima ~32 milhões de linhas, liga o JIT e a consulta levava **717 ms** (limite do plano: 500 ms); sem JIT, **~250 ms** |
+| Conferência de percentuais só nas entregas | util compartilhado `application/ai/shared/unsupported-percentages.ts`, usado pelos dois grafos                                 | a mesma regra (tolerância de 0,005) não deve existir duas vezes; `analysis-numbers.ts` foi refatorado para usá-lo                 |
+| `insights` apenas no caminho feliz         | `insights` é **campo irmão** de `metrics`, `null` só no caminho insuficiente e **mantido** quando a IA degrada                 | a tela mostra os gráficos mesmo sem a interpretação, como nos recortes do capítulo 12                                             |
+| Restrição 6 do prompt: "não compare"       | trocada por "compare **só** pelo benchmark recebido"                                                                           | a antiga contradizia o novo dado; ficou a regra de que comparação `null` e tendência `insufficient` nunca viram "na média"        |
+| Leitura do `betterThanPeersPercent`        | o prompt ganhou um parágrafo dizendo que **24,6 significa melhor que apenas 24,6% dos outros**, e proíbe a palavra "percentil" | a primeira execução real leu 24,6% como se fosse uma posição boa (ver abaixo)                                                     |
+| Nomes de campo livres no texto             | o prompt só os admite em `evidence`; no texto corrido vale "taxa de atraso", "mediana dos vendedores"                          | a primeira execução escreveu `lateDeliveryRate` e `peerMedian` em frases para o usuário                                           |
+
+### Desempenho (histórico completo, 99 mil pedidos)
+
+- `getPeerRows`: uma linha por vendedor (~3.095 linhas), avaliações agregadas **por pedido antes do
+  join** (o mesmo pedido com duas avaliações não pode contar duas vezes). **~250 ms** com
+  `jit = off`; 717 ms com JIT ligado.
+- `getSellerOrderRows`: um par pedido × avaliação por linha, só do vendedor pedido. **~43 ms** para
+  um vendedor grande.
+- As duas rodam em `Promise.all` no nó `collect_seller_insights` e **só no ramo que usa IA**: o
+  caminho de amostra insuficiente não paga nada.
+- Só contagens saem do banco. Mediana, quartis (interpolação linear), distribuição, cruzamento
+  prazo × nota e tendência são código puro, sem `ORDER BY`/`LIMIT` no SQL.
+
+### Testes
+
+- Regra pura: 26 testes (fronteiras dos limiares, empate que não conta como "melhor", grupos com
+  menos de 10 avaliações → `null`, trimestre UTC, tendência com lado insuficiente).
+- Repositório em PostgreSQL real: 6 testes, conferindo `reviewCount`, nota e taxa contra
+  `PostgresSellersRepository.list`.
+- Grafo: retry e degradação também por **percentual inventado**; `insights` mantido na degradação.
+- Web: seção completa, vendedor sem pares, tendência insuficiente, degradado mantendo gráficos,
+  insuficiente sem gráficos, sem avaliações.
+- Suítes ao fim do trabalho: API 259 testes e web 58, com `tsc` limpo nos dois.
+
+### Execução real com o Ollama (`qwen2.5vl:7b`, contexto 8192)
+
+Vendedor de São José do Rio Preto (SP), histórico completo: 1.404 pedidos, 1.404 avaliações.
+
+| Indicador                     | Vendedor                                              | Pares (mediana · P25–P75)  | Posição                                                   |
+| ----------------------------- | ----------------------------------------------------- | -------------------------- | --------------------------------------------------------- |
+| Taxa de atraso                | 10,58%                                                | 6,58% · 3,58%–10,46% (626) | **melhor que apenas 24,6%** dos pares: pior que a mediana |
+| Nota média                    | 4,13                                                  | 4,16 · 3,91–4,37 (1.272)   | melhor que 46,62%: praticamente na mediana                |
+| Nota por prazo                | no prazo 4,33 · com atraso 2,50                       | diferença de 1,83 ponto    | associação, não causa                                     |
+| Notas 1 e 2 / 3 / 4 e 5       | 14,25% / 7,26% / 78,49%                               | —                          | polarização presente                                      |
+| Tendência (2017-T2 a 2018-T3) | atraso −9,34 p.p. (melhorando) · nota +0,21 (estável) | —                          | —                                                         |
+
+As três execuções **completaram sem degradar**, em 47 s, 40 s e 37 s. O que cada uma ensinou:
+
+1. **Primeira**: números certos, mas o texto chamou 24,6% de "percentil" e usou nomes de campo
+   (`lateDeliveryRate`, `peerMedian`) nas frases. Corrigido no prompt (linhas da tabela acima).
+2. **Segunda**: a posição foi lida corretamente (pontualidade como ponto de atenção).
+3. **Terceira**: ainda escorregou numa frase ("entre os melhores 46,62%", quando o correto é
+   "melhor que 46,62% dos outros"). **O validador não pega isso**, porque o número 46,62 é
+   permitido: ele confere se o número existe, não o sentido da frase. É a limitação conhecida de um
+   modelo de 7B, e está registrada aqui em vez de escondida. O relatório inteiro mostra o gráfico
+   de bala com o valor e a posição calculados em código, então a tela nunca depende dessa frase.
+
+Também confirmado: vendedor inexistente devolve `404 SELLER_NOT_FOUND`; a amostra insuficiente não
+chama o modelo e traz `insights: null`.
+
+### Para a Etapa 2
+
+- Um validador de **sentido** (não só de existência do número) exigiria comparar a frase com a
+  posição calculada; só vale a pena com um modelo mais forte ou se o erro aparecer na prática.
+- Os comentários de texto e o laço de investigação seguem como no fim deste capítulo.
 
 ## Etapa 2 (não faz parte deste capítulo)
 

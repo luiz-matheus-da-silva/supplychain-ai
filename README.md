@@ -201,6 +201,7 @@ Base: `http://localhost:3000`. Todas as rotas de dados ficam sob `/api`.
 | GET    | `/api/sellers?page=&limit=&search=&sellerId=&city=&state=&from=&to=&sortBy=&sortOrder=` | Lista paginada e ordenável de vendedores                                                                                |
 | GET    | `/api/categories?page=&limit=&search=&from=&to=&sortBy=&sortOrder=`                     | Categorias com produtos, pedidos, receita e taxa de atraso no período (pedido conta uma vez por categoria)              |
 | POST   | `/api/ai/delivery-analysis`                                                             | Executa o grafo de IA e devolve `{ metrics, breakdowns, sufficiency, analysis, degraded }` (`breakdowns` traz UF do cliente e rota UF→UF). Corpo opcional: `{ "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }` |
+| POST   | `/api/ai/seller-analysis`                                                               | Executa o grafo de IA de um vendedor e devolve `{ metrics, insights, sufficiency, analysis, degraded }` (`insights` traz a comparação com os outros vendedores, a distribuição das notas, a nota por prazo e a tendência por trimestre, calculadas em código; é `null` com amostra insuficiente e continua na resposta quando a IA degrada) |
 
 O endpoint de IA depende do Ollama (`OLLAMA_MODEL`). Sem a configuração, responde `503 AI_NOT_CONFIGURED`
 e o restante da API continua funcionando. Detalhes em [`docs/langgraph/08-endpoint-http.md`](docs/langgraph/08-endpoint-http.md).
