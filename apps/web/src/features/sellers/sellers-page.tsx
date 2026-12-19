@@ -1,5 +1,6 @@
 import { Info, TriangleAlert } from 'lucide-react';
 
+import { CopyButton } from '@/components/shared/copy-button';
 import { DataTable } from '@/components/shared/data-table';
 import { SelectFilter, TextFilters } from '@/components/shared/filters';
 import { PageHeader } from '@/components/shared/page-header';
@@ -140,8 +141,14 @@ export function SellersPage() {
                 <DataTable columns={COLUMNS}>
                   {data.map((seller) => (
                     <TableRow key={seller.sellerId} className="h-11">
-                      <TableCell className="font-mono text-xs" title={seller.sellerId}>
-                        {seller.sellerId.slice(0, 8)}…
+                      <TableCell className="font-mono text-xs">
+                        <div className="flex items-center gap-1">
+                          <span title={seller.sellerId}>{seller.sellerId.slice(0, 8)}…</span>
+                          <CopyButton
+                            text={seller.sellerId}
+                            label={`Copiar ID do vendedor ${seller.sellerId.slice(0, 8)}`}
+                          />
+                        </div>
                       </TableCell>
                       <TableCell>
                         <p>

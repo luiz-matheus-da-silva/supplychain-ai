@@ -290,6 +290,17 @@ describe('vendedores', () => {
     });
   });
 
+  it('copia o ID completo do vendedor, e não só o trecho exibido na tabela', async () => {
+    const user = userEvent.setup();
+    mockApi();
+    renderApp('/sellers');
+
+    await user.click(await screen.findByRole('button', { name: 'Copiar ID do vendedor 0015a82c' }));
+
+    expect(await navigator.clipboard.readText()).toBe('0015a82c2db000af6aaaf3ae2ecb0532');
+    expect(await screen.findByText('ID copiado para a área de transferência.')).toBeInTheDocument();
+  });
+
   it('mostra período, limitações e definições vindos da API, sem tratar nulo como zero', async () => {
     mockApi();
     renderApp('/sellers');
