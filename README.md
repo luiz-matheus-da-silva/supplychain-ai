@@ -7,7 +7,9 @@ recorte histórico e anonimizado de pedidos feitos no Brasil.
 O sistema calcula indicadores (volume de pedidos, faturamento, atrasos, notas
 de avaliação) com consultas SQL controladas e, como camada de IA, usa um modelo
 local (Ollama) para transformar esses indicadores em um diagnóstico estruturado
-com nível de risco, evidências e recomendações.
+com evidências, ressalvas e recomendações. Há três análises: **Delivery** (atrasos),
+**Seller** (desempenho de um vendedor, comparado aos demais) e **Demand** (comparação da demanda
+entre dois períodos, sem previsão). Toda execução fica guardada num histórico.
 
 > Os cálculos oficiais são feitos pela aplicação, não pelo modelo de IA. O modelo
 > só interpreta números que já foram calculados.
@@ -30,7 +32,7 @@ com nível de risco, evidências e recomendações.
 - [Como executar](#como-executar)
 - [Scripts úteis](#scripts-úteis)
 - [API HTTP](#api-http)
-- [Módulo de IA (LangGraph)](#módulo-de-ia-langgraph)
+- [Módulo de IA (LangGraph)](#módulo-de-ia-langgraph) (diagrama, telas e limitações)
 - [Testes e qualidade](#testes-e-qualidade)
 - [Documentação complementar](#documentação-complementar)
 
@@ -198,19 +200,21 @@ Os scripts ficam agrupados por propósito em `apps/api/src/scripts/`:
 
 Base: `http://localhost:3000`. Todas as rotas de dados ficam sob `/api`.
 
-| Método | Rota                                                                                    | Descrição                                                                                                               |
-| ------ | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/health`                                                                               | Status do serviço                                                                                                       |
-| GET    | `/api/dashboard/summary?from=&to=`                                                      | Resumo: pedidos, receita, frete, ticket médio, atrasos e nota média                                                     |
-| GET    | `/api/deliveries/metrics?from=&to=`                                                     | Métricas de entrega: entregues, no prazo, atrasados, taxa de atraso e tempo médio de entrega (dias)                     |
-| GET    | `/api/orders?page=&limit=&search=&status=&from=&to=&sortBy=&sortOrder=`                 | Lista paginada e ordenável de pedidos                                                                                   |
-| GET    | `/api/orders/:id`                                                                       | Detalhes de um pedido (itens, pagamentos, avaliações)                                                                   |
-| GET    | `/api/products?page=&limit=&search=&category=&sortBy=&sortOrder=`                       | Lista paginada e ordenável de produtos                                                                                  |
-| GET    | `/api/sellers?page=&limit=&search=&sellerId=&city=&state=&from=&to=&sortBy=&sortOrder=` | Lista paginada e ordenável de vendedores                                                                                |
-| GET    | `/api/categories?page=&limit=&search=&from=&to=&sortBy=&sortOrder=`                     | Categorias com produtos, pedidos, receita e taxa de atraso no período (pedido conta uma vez por categoria)              |
-| POST   | `/api/ai/delivery-analysis`                                                             | Executa o grafo de IA e devolve `{ metrics, breakdowns, sufficiency, analysis, degraded }` (`breakdowns` traz UF do cliente e rota UF→UF). Corpo opcional: `{ "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }` |
-| POST   | `/api/ai/seller-analysis`                                                               | Executa o grafo de IA de um vendedor e devolve `{ metrics, insights, sufficiency, analysis, degraded }` (`insights` traz a comparação com os outros vendedores, a distribuição das notas, a nota por prazo e a tendência por trimestre, calculadas em código; é `null` com amostra insuficiente e continua na resposta quando a IA degrada) |
+| Método | Rota                                                                                    | Descrição                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/health`                                                                               | Status do serviço                                                                                                                                                                                                                                                                                                                                                                                        |
+| GET    | `/api/dashboard/summary?from=&to=`                                                      | Resumo: pedidos, receita, frete, ticket médio, atrasos e nota média                                                                                                                                                                                                                                                                                                                                      |
+| GET    | `/api/deliveries/metrics?from=&to=`                                                     | Métricas de entrega: entregues, no prazo, atrasados, taxa de atraso e tempo médio de entrega (dias)                                                                                                                                                                                                                                                                                                      |
+| GET    | `/api/orders?page=&limit=&search=&status=&from=&to=&sortBy=&sortOrder=`                 | Lista paginada e ordenável de pedidos                                                                                                                                                                                                                                                                                                                                                                    |
+| GET    | `/api/orders/:id`                                                                       | Detalhes de um pedido (itens, pagamentos, avaliações)                                                                                                                                                                                                                                                                                                                                                    |
+| GET    | `/api/products?page=&limit=&search=&category=&sortBy=&sortOrder=`                       | Lista paginada e ordenável de produtos                                                                                                                                                                                                                                                                                                                                                                   |
+| GET    | `/api/sellers?page=&limit=&search=&sellerId=&city=&state=&from=&to=&sortBy=&sortOrder=` | Lista paginada e ordenável de vendedores                                                                                                                                                                                                                                                                                                                                                                 |
+| GET    | `/api/categories?page=&limit=&search=&from=&to=&sortBy=&sortOrder=`                     | Categorias com produtos, pedidos, receita e taxa de atraso no período (pedido conta uma vez por categoria)                                                                                                                                                                                                                                                                                               |
+| POST   | `/api/ai/delivery-analysis`                                                             | Executa o grafo de IA e devolve `{ metrics, breakdowns, sufficiency, analysis, degraded }` (`breakdowns` traz UF do cliente e rota UF→UF). Corpo opcional: `{ "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }`                                                                                                                                                                                                |
+| POST   | `/api/ai/seller-analysis`                                                               | Executa o grafo de IA de um vendedor e devolve `{ metrics, insights, sufficiency, analysis, degraded }` (`insights` traz a comparação com os outros vendedores, a distribuição das notas, a nota por prazo e a tendência por trimestre, calculadas em código; é `null` com amostra insuficiente e continua na resposta quando a IA degrada)                                                              |
 | POST   | `/api/ai/demand-analysis`                                                               | Compara a demanda de dois períodos explícitos (`{ current, comparison, category? }`, dias inclusivos) e devolve `{ category, totals, variations, sufficiency, analysis, degraded }` (`variations` traz variações, ranking de categorias, mix, série mensal e contexto, calculados em código, nunca previsão; é `null` com amostra insuficiente e continua quando a IA degrada). 404 `CATEGORY_NOT_FOUND` |
+| GET    | `/api/ai/analyses?page=&limit=&workflow=&status=`                                       | Histórico das análises executadas (status, duração, modelo, resumo e erro controlado), da mais recente para a mais antiga                                                                                                                                                                                                                                                                                |
+| GET    | `/api/ai/analyses/:id`                                                                  | Abre uma análise anterior: o pedido e o relatório completo, como foram devolvidos. 404 `ANALYSIS_NOT_FOUND`                                                                                                                                                                                                                                                                                              |
 
 O endpoint de IA depende do Ollama (`OLLAMA_MODEL`). Sem a configuração, responde `503 AI_NOT_CONFIGURED`
 e o restante da API continua funcionando. Detalhes em [`docs/langgraph/08-endpoint-http.md`](docs/langgraph/08-endpoint-http.md).
@@ -226,22 +230,74 @@ rastreio por `x-request-id` em [`docs/api/README.md`](docs/api/README.md).
 
 ## Módulo de IA (LangGraph)
 
-O fluxo de análise de entregas é um **grafo de estados** com duas etapas:
+Três workflows, cada um um **grafo de estados** com Conditional Edges. O padrão é o mesmo: o código
+consulta o banco e calcula tudo; o modelo só interpreta o que já foi calculado.
 
+```mermaid
+flowchart LR
+    UI["Frontend<br/>AI Insights"] -->|POST /api/ai/*| API["API Fastify<br/>(rotas + Zod)"]
+    API --> UC["Caso de uso<br/>(+ histórico)"]
+    subgraph G["Grafo LangGraph"]
+        direction LR
+        C["Coleta no PostgreSQL<br/>(consultas tipadas)"] --> S{"Amostra<br/>suficiente?"}
+        S -- não --> R["Relatório sem IA"]
+        S -- sim --> K["Cálculos em código<br/>(variações, rankings, comparações)"]
+        K --> L["LLM local (Ollama)<br/>saída estruturada"]
+        L --> V{"Validação<br/>pós-resposta"}
+        V -- inválida, até 2x --> L
+        V -- esgotou --> D["Resultado degradado<br/>(números mantidos)"]
+    end
+    UC --> C
+    UC -->|grava| H[("workflow_executions<br/>ai_analyses")]
+    C --> DB[("PostgreSQL")]
 ```
-START ─► collect_delivery_metrics ─► analyze_delivery_metrics ─► END
-         (consulta o PostgreSQL)      (chama o Ollama com saída estruturada)
-```
 
-- `application/ai/delivery-analysis/`: estado, nós, grafo e schema da saída.
-- `application/ai/ports/`: contrato `DeliveryAnalysisChain` que o grafo usa.
-- `infrastructure/ai/`: prompt, cadeia LangChain e cliente Ollama.
+| Workflow | Endpoint                         | O que compara                                         | Módulo e plano                                                                                                                             |
+| -------- | -------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Delivery | `POST /api/ai/delivery-analysis` | atrasos nacionais e onde se concentram (UF, rota)     | [`delivery-analysis`](apps/api/src/application/ai/delivery-analysis/README.md), [cap. 12](docs/langgraph/12-plano-recortes-geograficos.md) |
+| Seller   | `POST /api/ai/seller-analysis`   | um vendedor contra os pares, notas e tendência        | [`seller-analysis`](apps/api/src/application/ai/seller-analysis/README.md), [cap. 13](docs/langgraph/13-plano-seller-intelligence.md)      |
+| Demand   | `POST /api/ai/demand-analysis`   | dois períodos explícitos, por categoria, sem previsão | [`demand-analysis`](apps/api/src/application/ai/demand-analysis/README.md), [cap. 14](docs/langgraph/14-plano-demand-intelligence.md)      |
 
-O grafo é exposto por `POST /api/ai/delivery-analysis` e também pode ser executado
-pelo script `npm run smoke:delivery-analysis`. A montagem das dependências reais
-(PostgreSQL, Ollama, chain e grafo) fica em `apps/api/src/composition/`. Para ver os nós, as transições e o State no LangGraph Studio, use `npm run studio --workspace apps/api` ([guia](docs/langgraph/09-langgraph-studio.md)). O passo a passo da construção está em
-[`docs/langgraph/`](docs/langgraph/README.md) e o mapa dos arquivos em
-[`apps/api/src/application/ai/delivery-analysis/README.md`](apps/api/src/application/ai/delivery-analysis/README.md).
+**Garantias, todas em código e testadas**
+
+- Percentuais, variações, rankings e comparações são calculados pela aplicação, nunca pelo modelo.
+- O modelo não executa SQL, não escreve no banco e não tem ferramentas: só recebe dados já prontos.
+- Depois da resposta, o código confere o texto: percentuais e quantidades precisam existir nos
+  números calculados, categorias citadas precisam ter sido entregues e a análise de demanda não pode
+  ter tom de previsão. Violação conta como saída inválida (nova tentativa; depois, degrada).
+- Amostra pequena não chega ao modelo (`insufficient`) e é sinalizada (`limited`).
+- Modelo indisponível ou saída inválida **não é erro HTTP**: responde 200 com `degraded` e os números.
+  Política em [`docs/langgraph/11-politica-de-fallback.md`](docs/langgraph/11-politica-de-fallback.md).
+
+**Histórico.** Cada execução é gravada em `workflow_executions` (status, duração, modelo, erro
+sanitizado) e `ai_analyses` (pedido e relatório). `GET /api/ai/analyses` lista e
+`GET /api/ai/analyses/:id` reabre exatamente o que foi devolvido na época; a aba **Histórico** da
+tela faz o mesmo. Falha ao gravar nunca muda a resposta da análise.
+
+A montagem das dependências reais (PostgreSQL, Ollama, chain e grafo) fica em
+`apps/api/src/composition/`. Para ver os nós, as transições e o State dos três grafos no LangGraph
+Studio, use `npm run studio --workspace apps/api` ([guia](docs/langgraph/09-langgraph-studio.md)).
+O passo a passo da construção está em [`docs/langgraph/`](docs/langgraph/README.md).
+
+### Telas
+
+![Demand Intelligence: KPIs com variação, série mensal e ganhos e perdas por categoria](docs/screenshots/demand-intelligence-1280.png)
+
+![Histórico de análises, no tema escuro](docs/screenshots/analysis-history-1280-dark.png)
+
+<img src="docs/screenshots/demand-intelligence-form-390.png" alt="Formulário do Demand Intelligence no celular" width="260">
+
+### Limitações conhecidas
+
+- **Dados históricos (2016-2018) do Olist**, não operação em tempo real. Não há previsão de
+  demanda: o requisito proíbe afirmar previsão sem um modelo estatístico validado.
+- **Modelo local de 7B** (`qwen2.5vl:7b`): lento (de 40 s a mais de 2 min por análise) e pode
+  degradar, por exemplo ao entrar em laço de repetição. Nesse caso a tela mostra os números e o
+  aviso. O validador pega número inventado, mas não pega uma frase com o **sentido** errado
+  ([cap. 13](docs/langgraph/13-plano-seller-intelligence.md#execução-real-com-o-ollama-qwen25vl7b-contexto-8192)).
+- Variação não é causa: a análise descreve associação com o período e não afirma o porquê.
+- A avaliação pertence ao pedido; em pedidos com vários vendedores ela conta para cada um.
+- Sem autenticação: o projeto é educacional e roda localmente.
 
 ---
 

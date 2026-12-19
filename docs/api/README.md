@@ -104,6 +104,42 @@ avaliações vira 4). Por isso as consultas agregam cada entidade em separado (C
 depois combinam. Os testes têm um pedido com 2 itens e outro com 2 avaliações justamente
 para pegar esse erro.
 
+### Avaliação, pedido e vendedor
+
+No dataset a avaliação (`reviews`) pertence ao **pedido**, não a um vendedor. A associação usada
+pela API e pelo workflow de vendedor é: a avaliação de um pedido conta para **todo vendedor que
+tem item naquele pedido**.
+
+- É raro: **1.278 dos 98.666 pedidos (1,30%)** têm itens de mais de um vendedor, e esses pedidos têm
+  1.278 avaliações.
+- Nesses casos a mesma nota conta para cada vendedor, então ela não mede o vendedor sozinho. Por
+  isso a nota média e a nota por prazo aparecem como **associação**, nunca como causa.
+- Um pedido com vários itens do mesmo vendedor conta **uma vez** para ele (as consultas agregam por
+  pedido antes de juntar, ver "Cuidado com JOINs").
+- A tela de vendedores e o relatório da IA trazem essa ressalva (`limitations`).
+
+## Histórico de análises de IA
+
+Cada execução de um workflow de IA (`/api/ai/delivery-analysis`, `/seller-analysis` e
+`/demand-analysis`) é gravada em duas tabelas (migration `0002`):
+
+| Tabela                | Guarda                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| `workflow_executions` | uma linha por execução: workflow, status, início, fim, duração, modelo e erro **sanitizado** |
+| `ai_analyses`         | o pedido (filtros e períodos) e o relatório completo; só existe quando houve relatório       |
+
+Status: `completed`, `degraded` (o modelo falhou e os números valem), `insufficient_data` (o modelo
+nem foi chamado) e `failed` (erro inesperado, sem relatório).
+
+- `GET /api/ai/analyses?page=&limit=&workflow=&status=`: lista da mais recente para a mais antiga,
+  com resumo do modelo e mensagem de erro controlada. Não traz o relatório inteiro.
+- `GET /api/ai/analyses/:id`: o pedido e o relatório, como foram devolvidos na época.
+  `404 ANALYSIS_NOT_FOUND` se não existe; `400` se o id não é UUID.
+
+Regras: a mensagem de erro gravada é sempre controlada (o detalhe técnico, como a stack ou o erro do
+Ollama, vai só para o log); erros do cliente (404) e de configuração (503) **não** geram registro; e
+**falha ao gravar nunca muda a resposta** da análise (o erro vai para o log). Datas em `timestamptz`.
+
 ## Fuso horário
 
 As colunas de data do dataset são `timestamp` **sem fuso** (um relógio de parede). Os

@@ -16,15 +16,15 @@ executando análises com métricas reais, evidências e fallback.
 
 ## Painel geral
 
-| Sprint | Tema                                        | Estado                         |
-| ------ | ------------------------------------------- | ------------------------------ |
-| 01     | Fundação e infraestrutura                   | Concluída                      |
-| 02     | Engenharia e ingestão de dados              | Concluída                      |
-| 03     | Backend e inteligência analítica            | Concluída                      |
-| 04     | Frontend e dashboard operacional            | Concluída                      |
-| 05     | Delivery Intelligence (MVP)                 | Concluída (persistência na 06) |
-| 06     | Seller Intelligence e histórico de análises | Não iniciada                   |
-| 07     | Demand Intelligence, testes e finalização   | Em andamento (Demand pronto)   |
+| Sprint | Tema                                        | Estado                                                               |
+| ------ | ------------------------------------------- | -------------------------------------------------------------------- |
+| 01     | Fundação e infraestrutura                   | Concluída                                                            |
+| 02     | Engenharia e ingestão de dados              | Concluída                                                            |
+| 03     | Backend e inteligência analítica            | Concluída                                                            |
+| 04     | Frontend e dashboard operacional            | Concluída                                                            |
+| 05     | Delivery Intelligence (MVP)                 | Concluída (persistência na 06)                                       |
+| 06     | Seller Intelligence e histórico de análises | Concluída                                                            |
+| 07     | Demand Intelligence, testes e finalização   | Em andamento (faltam a instalação limpa completa e os testes finais) |
 
 ## Definition of Done global (vale para toda Sprint)
 
@@ -218,8 +218,7 @@ executando análises com métricas reais, evidências e fallback.
   - [x] Limite de tentativas na saída inválida (2).
 - [x] Validar números do texto contra as métricas (pós-resposta): percentuais citados precisam
       ser `lateDeliveryRate` ou `onTimeDeliveryRate`; divergência é retentada e depois degrada.
-- [ ] Persistir resultados da análise. **Movido para a Sprint 06**, que já cria `ai_analyses` e
-      `workflow_executions` e o histórico; fazer aqui duplicaria o trabalho.
+- [x] Persistir resultados da análise. **Feito na Sprint 06** (`ai_analyses` e `workflow_executions`).
 - [x] Área **AI Insights** no frontend executando e exibindo a análise (Delivery, Seller e Demand).
 - [x] Testes de Conditional Edges e dos cenários de fallback.
 
@@ -295,21 +294,21 @@ Etapa 2, só depois: texto dos comentários e laço de investigação.
 - [x] Consultar volume de pedidos, itens, atrasos e avaliações por vendedor.
 - [x] Regras de **amostra mínima** e limitações de interpretação.
 - [x] Schema de relatório específico para vendedores.
-- [ ] Tabelas `ai_analyses` e `workflow_executions` (schema Drizzle + migration).
-- [ ] Persistir análises e execuções.
-- [ ] Endpoints para listar e abrir análises anteriores (`GET /api/ai/analyses`, `/:id`).
-- [ ] Interface do histórico: status, duração, evidências e erros sanitizados.
-- [ ] Documentar a associação avaliação-pedido-vendedor (pedido com vários vendedores).
-- [ ] Extrair serviços de consulta comuns para evitar duplicação entre workflows.
-- [ ] Testes unitários e de workflow.
+- [x] Tabelas `ai_analyses` e `workflow_executions` (schema Drizzle + migration `0002`, `timestamptz`).
+- [x] Persistir análises e execuções (decorator `recordAnalysis`; falha ao gravar não muda a resposta).
+- [x] Endpoints para listar e abrir análises anteriores (`GET /api/ai/analyses`, `/:id`).
+- [x] Interface do histórico: aba **Histórico** (status, duração, resumo, erro sanitizado e reabertura do relatório).
+- [x] Documentar a associação avaliação-pedido-vendedor (pedido com vários vendedores), em [`docs/api`](../api/README.md#avaliação-pedido-e-vendedor).
+- [x] Extrair o que era comum entre workflows: conferência de percentuais (`shared/unsupported-percentages`), gravação no histórico (`recordAnalysis`) e as views de relatório da tela. As consultas SQL ficaram separadas por decisão (portas distintas, ISP).
+- [x] Testes unitários e de workflow.
 
 ### Critérios de aceite
 
-- [ ] Workflow executa com indicadores e período explícitos.
-- [ ] Amostras insuficientes sinalizadas; conclusões não extrapolam evidências.
-- [ ] Análises concluídas persistidas e recuperáveis por identificador.
-- [ ] Histórico mostra resultados e status corretamente.
-- [ ] Testes unitários e de workflow passam.
+- [x] Workflow executa com indicadores e período explícitos.
+- [x] Amostras insuficientes sinalizadas; conclusões não extrapolam evidências.
+- [x] Análises concluídas persistidas e recuperáveis por identificador.
+- [x] Histórico mostra resultados e status corretamente.
+- [x] Testes unitários e de workflow passam.
 
 ### Riscos
 
@@ -335,13 +334,14 @@ Etapa 2, só depois: texto dos comentários e laço de investigação.
 - [x] Variação percentual calculada em código (nunca pelo LLM).
 - [x] Interpretação pelo LLM com relatório estruturado, sem tom de previsão futura.
 - [ ] Completar testes unitários, de integração, de API e de workflows.
-- [ ] Validar fallbacks, limites, logs e proteção de segredos.
-- [ ] Inspeção dos grafos (Studio) e exemplos de execução registrados (parcial: o grafo de demanda
-      está em `langgraph.json` e a execução real está no capítulo 14; falta abrir o Studio).
-- [ ] README final, diagrama arquitetural, screenshots e instruções de instalação.
-- [ ] OpenAPI e limitações documentadas (parcial: a demanda está no OpenAPI e no capítulo 14).
-- [ ] Revisão do repositório: sem segredos nem dados indevidos.
-- [ ] Teste de instalação limpa: banco, importação, API, frontend e uma análise.
+- [x] Validar fallbacks, limites, logs e proteção de segredos (fallback em testes e em execuções reais; limites de período e de página; logs pino com correlation ID e degradação registrada; revisão de segredos).
+- [x] Inspeção dos grafos (Studio): `langgraphjs dev` registra `delivery_analysis`, `seller_analysis` e `demand_analysis`; execuções reais nos capítulos 12, 13 e 14.
+- [x] README final, diagrama arquitetural (Mermaid), screenshots (`docs/screenshots`), limitações e instruções de instalação.
+- [x] OpenAPI (incluindo o histórico) e limitações documentadas.
+- [x] Revisão do repositório: só `.env.example` versionado, nenhum `.env` no histórico, nenhum padrão de segredo e dataset ignorado.
+- [ ] Teste de instalação limpa: banco, importação, API, frontend e uma análise (parcial: as 3 migrations
+      aplicam do zero num banco vazio e uma análise real foi executada, gravada e reaberta; faltam um
+      `npm ci` limpo e a reimportação completa do dataset, que não foram repetidos).
 
 ### Etapa 1 - Demand Intelligence (concluída)
 
@@ -357,8 +357,8 @@ medições e a execução real em
 - [x] OpenAPI com teste de contrato.
 - [x] Aba Demand Intelligence na tela AI Insights (KPIs com variação, série, ganhos e perdas, mix).
 - [x] Execução real com o Ollama documentada, incluindo degradação por laço de repetição.
-- [ ] Conferência visual da tela em 1280 e 390 px, nos dois temas.
-- [ ] Validador de **quantidades** do texto do modelo (Etapa 2).
+- [x] Conferência visual da tela em 1280 e 390 px, nos dois temas (Playwright; dois ajustes feitos).
+- [x] Validador de **quantidades** do texto do modelo (pedidos, itens e valores em reais).
 
 ### Critérios de aceite
 
@@ -367,8 +367,8 @@ medições e a execução real em
 - [x] Os três workflows possuem schemas e testes.
 - [ ] Suíte automatizada passa em ambiente documentado.
 - [ ] Instalação limpa funciona de ponta a ponta.
-- [ ] README, OpenAPI, diagrama e limitações documentados.
-- [ ] Repositório sem segredos ou dados indevidos.
+- [x] README, OpenAPI, diagrama e limitações documentados.
+- [x] Repositório sem segredos ou dados indevidos.
 
 ### Riscos
 
