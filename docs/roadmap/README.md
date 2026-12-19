@@ -325,8 +325,14 @@ Etapa 2, só depois: texto dos comentários e laço de investigação.
 
 ### Tarefas
 
+> **Plano detalhado** (State, nós, regras, falhas, tela, testes e passos) em
+> [`docs/langgraph/14-plano-demand-intelligence.md`](../langgraph/14-plano-demand-intelligence.md).
+
 - [ ] Comparação de volume histórico de pedidos entre dois períodos.
 - [ ] Filtros por categoria.
+- [ ] Ranking das categorias que mais ganharam e perderam volume, com a parcela da variação total
+      que cada uma explica, e aviso de sazonalidade, duração e cobertura (tudo em código).
+- [ ] Validador de tom de previsão na resposta do modelo (RF-014).
 - [ ] Variação percentual calculada em código (nunca pelo LLM).
 - [ ] Interpretação pelo LLM com relatório estruturado, sem tom de previsão futura.
 - [ ] Completar testes unitários, de integração, de API e de workflows.
