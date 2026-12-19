@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { InvalidDeliveryAnalysisOutputError } from '#src/application/ai/errors.js';
 import { createDeliveryAnalysisGraph } from '#src/application/ai/delivery-analysis/delivery-analysis.graph.js';
 
 import { createFakeAnalyticsRepository } from '../../../../support/fakes/fake-analytics-repository.js';
@@ -174,10 +175,27 @@ describe('DeliveryAnalysisGraph', () => {
     expect(fakeChain.invoke).not.toHaveBeenCalled();
   });
 
-  it('propaga o erro quando a IA falha', async () => {
+  it('termina em failed, sem lançar, quando o modelo está indisponível', async () => {
     const { graph, fakeChain } = setup();
     fakeChain.invoke.mockRejectedValue(new Error('modelo indisponível'));
 
-    await expect(graph.invoke({ request: deliveryRequest })).rejects.toThrow('modelo indisponível');
+    const result = await graph.invoke({ request: deliveryRequest });
+
+    // Falha de comunicação não é repetida e o grafo encerra de forma controlada.
+    expect(fakeChain.invoke).toHaveBeenCalledOnce();
+    expect(result.status).toBe('failed');
+    expect(result.error).toContain('modelo indisponível');
+    expect(result.analysis).toBeNull();
+  });
+
+  it('tenta de novo quando a saída é inválida e falha após esgotar as tentativas', async () => {
+    const { graph, fakeChain } = setup();
+    fakeChain.invoke.mockRejectedValue(new InvalidDeliveryAnalysisOutputError('fora do schema'));
+
+    const result = await graph.invoke({ request: deliveryRequest });
+
+    expect(fakeChain.invoke).toHaveBeenCalledTimes(2);
+    expect(result.status).toBe('failed');
+    expect(result.error).toContain('Saída inválida após 2 tentativas');
   });
 });

@@ -11,3 +11,23 @@ export class AiServiceNotConfiguredError extends Error {
     this.name = 'AiServiceNotConfiguredError';
   }
 }
+
+export class InvalidDeliveryAnalysisOutputError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'InvalidDeliveryAnalysisOutputError';
+  }
+}
+
+/**
+ * Lançado quando o grafo de análise termina em `failed`: o modelo não
+ * produziu resultado (indisponível, saída inválida após retentativas etc.).
+ *
+ * A camada HTTP traduz para 503, da mesma forma que `AiServiceNotConfiguredError`.
+ */
+export class AiAnalysisFailedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AiAnalysisFailedError';
+  }
+}

@@ -1,6 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify';
 
-import { AiServiceNotConfiguredError } from '../../../application/ai/errors.js';
+import {
+  AiAnalysisFailedError,
+  AiServiceNotConfiguredError,
+} from '../../../application/ai/errors.js';
 import type { DeliveryAnalysisRunner } from '../../../application/ai/use-cases/run-delivery-analysis.js';
 
 import { ServiceUnavailableError } from '../errors/http-errors.js';
@@ -31,10 +34,14 @@ export function createAiRoutes(
         //    o workflow: consulta o banco e pede a análise ao modelo.
         return await getDeliveryAnalysisRunner().execute(toAnalyticsDateFilter(body));
       } catch (error) {
-        // IA sem configuração é um problema de disponibilidade (503), não um bug (500).
+        // IA sem configuração ou falha na análise são problemas de disponibilidade (503).
         // Qualquer outro erro segue para o error handler central, que registra e responde 500.
         if (error instanceof AiServiceNotConfiguredError) {
           throw new ServiceUnavailableError('AI_NOT_CONFIGURED', error.message);
+        }
+
+        if (error instanceof AiAnalysisFailedError) {
+          throw new ServiceUnavailableError('AI_ANALYSIS_FAILED', error.message);
         }
 
         throw error;

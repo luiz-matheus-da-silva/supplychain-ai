@@ -1,4 +1,5 @@
 import type { AnalyticsDateFilter } from '../../analytics/models/analytics.types.js';
+import { AiAnalysisFailedError } from '../errors.js';
 import type { createDeliveryAnalysisGraph } from '../delivery-analysis/delivery-analysis.graph.js';
 import type { DataSufficiencyResult } from '../delivery-analysis/rules/data-sufficiency.js';
 import type { DeliveryAnalysisMetrics } from '../delivery-analysis/rules/delivery-analysis.metrics.js';
@@ -50,6 +51,11 @@ export class RunDeliveryAnalysis implements DeliveryAnalysisRunner {
     // Caminho sem IA: amostra insuficiente é um resultado válido, não um erro.
     if (state.status === 'insufficient_data') {
       return { metrics: state.metrics, sufficiency: state.sufficiency, analysis: null };
+    }
+
+    // Falha na análise (LLM indisponível, saída inválida etc.): erro de disponibilidade.
+    if (state.status === 'failed') {
+      throw new AiAnalysisFailedError(state.error ?? 'O modelo não produziu resultado.');
     }
 
     if (!state.analysis) {
