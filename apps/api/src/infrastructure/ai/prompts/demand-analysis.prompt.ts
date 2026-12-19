@@ -106,6 +106,9 @@ não derive novos percentuais e copie os valores exatamente como recebidos.
 - No texto corrido (summary, description, action, rationale) use linguagem natural: escreva
   "variação de itens" e "participação", e não nomes de campo como changePercent ou
   shareOfTotalChange. Nomes de campo só podem aparecer em "evidence".
+- O summary tem no máximo 3 frases e cita só os números principais (itens, pedidos e receita).
+  Não crie indicadores novos nem combine variáveis (nada de "itens por receita" ou "variação da
+  variação"): use somente os campos que vieram nos dados. Se estiver repetindo uma frase, pare.
 - Cada recomendação (de 1 a 4) deve explicar sua justificativa.
 - Não repita informações nem inclua nada que os dados não sustentem.
 
