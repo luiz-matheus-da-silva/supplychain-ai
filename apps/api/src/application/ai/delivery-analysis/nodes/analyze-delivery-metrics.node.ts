@@ -28,7 +28,8 @@ export function createAnalyzeDeliveryMetricsNode(chain: DeliveryAnalysisChain) {
 
     const input = {
       metrics: JSON.stringify(state.metrics, null, 2),
-      breakdowns: JSON.stringify(state.breakdowns, null, 2),
+      // Compacto (sem indentação): são centenas de tokens a menos no contexto do modelo local.
+      breakdowns: JSON.stringify(state.breakdowns),
       limitations:
         state.sufficiency.reasons.length > 0
           ? state.sufficiency.reasons.map((reason) => `- ${reason}`).join('\n')

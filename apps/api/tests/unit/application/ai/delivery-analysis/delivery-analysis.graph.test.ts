@@ -55,7 +55,7 @@ describe('DeliveryAnalysisGraph', () => {
     // formatadas como JSON...
     expect(fakeChain.invoke).toHaveBeenCalledWith({
       metrics: JSON.stringify(deliveryAnalysisMetrics, null, 2),
-      breakdowns: JSON.stringify(emptyDeliveryBreakdowns, null, 2),
+      breakdowns: JSON.stringify(emptyDeliveryBreakdowns),
       limitations: '- Amostra de 100 pedidos; o recomendado é 385.',
     });
 
