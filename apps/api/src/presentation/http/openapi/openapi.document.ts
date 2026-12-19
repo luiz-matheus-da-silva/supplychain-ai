@@ -351,7 +351,10 @@ export const openApiDocument = {
         reviewCount: number,
       }),
       DeliveryGroup: object({
-        key: { type: 'string', description: '"AL" (UF do cliente) ou "SP→AL" (vendedor → cliente).' },
+        key: {
+          type: 'string',
+          description: '"AL" (UF do cliente) ou "SP→AL" (vendedor → cliente).',
+        },
         totalDeliveredOrders: number,
         lateDeliveredOrders: number,
         lateDeliveryRate: number,
@@ -413,8 +416,92 @@ export const openApiDocument = {
             'mas metrics e sufficiency continuam válidas.',
         },
       }),
+      PeerComparison: object({
+        peerCount: {
+          ...number,
+          description: 'Outros vendedores com amostra suficiente no período (o próprio não entra).',
+        },
+        peerMedian: number,
+        peerP25: number,
+        peerP75: number,
+        differenceVsMedian: {
+          type: 'number',
+          description: 'Valor do vendedor menos a mediana (p.p. para atraso, pontos para nota).',
+        },
+        betterThanPeersPercent: {
+          type: 'number',
+          description:
+            'Percentual dos outros vendedores com resultado estritamente pior. Empate não conta.',
+        },
+      }),
+      ScoreDistribution: object({
+        totalReviews: number,
+        counts: object({ '1': number, '2': number, '3': number, '4': number, '5': number }),
+        negativeShare: {
+          ...nullableNumber,
+          description: 'Notas 1 e 2, em %. Null sem avaliações.',
+        },
+        neutralShare: { ...nullableNumber, description: 'Nota 3, em %.' },
+        positiveShare: { ...nullableNumber, description: 'Notas 4 e 5, em %.' },
+      }),
+      ScoreByPunctuality: object({
+        onTime: object({ reviewCount: number, averageScore: nullableNumber }),
+        late: object({ reviewCount: number, averageScore: nullableNumber }),
+        gap: {
+          ...nullableNumber,
+          description: 'Média no prazo menos média com atraso, em pontos de nota.',
+        },
+      }),
+      QuarterPoint: object({
+        quarter: { type: 'string', description: 'Ex.: "2018-T1" (data de compra, UTC).' },
+        eligibleDeliveredOrders: number,
+        lateDeliveredOrders: number,
+        lateDeliveryRate: {
+          ...nullableNumber,
+          description: 'Null com menos de 10 pedidos elegíveis no trimestre.',
+        },
+        reviewCount: number,
+        averageReviewScore: {
+          ...nullableNumber,
+          description: 'Null com menos de 5 avaliações no trimestre.',
+        },
+      }),
+      SellerInsights: object({
+        benchmark: object({
+          lateDeliveryRate: { ...ref('PeerComparison'), nullable: true },
+          averageReviewScore: { ...ref('PeerComparison'), nullable: true },
+        }),
+        scoreDistribution: ref('ScoreDistribution'),
+        scoreByPunctuality: ref('ScoreByPunctuality'),
+        trend: object({
+          quarters: { type: 'array', items: ref('QuarterPoint') },
+          lateDeliveryRate: object({
+            direction: {
+              type: 'string',
+              enum: ['improving', 'worsening', 'stable', 'insufficient'],
+            },
+            changePp: nullableNumber,
+          }),
+          averageReviewScore: object({
+            direction: {
+              type: 'string',
+              enum: ['improving', 'worsening', 'stable', 'insufficient'],
+            },
+            change: nullableNumber,
+          }),
+        }),
+        limitations: { type: 'array', items: { type: 'string' } },
+      }),
       SellerAnalysisReport: object({
         metrics: ref('SellerListItem'),
+        insights: {
+          ...ref('SellerInsights'),
+          nullable: true,
+          description:
+            'Comparação com os outros vendedores, distribuição das notas, nota por prazo e tendência por ' +
+            'trimestre, calculadas em código. É null só quando a amostra é insuficiente. Continua ' +
+            'preenchido quando degraded está preenchido. Mostra associação, não causa.',
+        },
         sufficiency: object({
           status: { type: 'string', enum: ['sufficient', 'limited', 'insufficient'] },
           isSufficient: { type: 'boolean' },

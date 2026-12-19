@@ -167,4 +167,26 @@ describe('contrato OpenAPI', () => {
     );
     expect(schemas.DeliveryBreakdown).toBeDefined();
   });
+
+  it('documenta os insights da análise de vendedor e suas referências existem', () => {
+    const schemas = openApiDocument.components.schemas as Record<
+      string,
+      { properties?: Record<string, unknown> }
+    >;
+
+    expect(Object.keys(schemas.SellerAnalysisReport?.properties ?? {})).toContain('insights');
+    expect(Object.keys(schemas.SellerInsights?.properties ?? {})).toEqual([
+      'benchmark',
+      'scoreDistribution',
+      'scoreByPunctuality',
+      'trend',
+      'limitations',
+    ]);
+    expect(Object.keys(schemas.PeerComparison?.properties ?? {})).toEqual(
+      expect.arrayContaining(['peerMedian', 'differenceVsMedian', 'betterThanPeersPercent']),
+    );
+    expect(schemas.ScoreDistribution).toBeDefined();
+    expect(schemas.ScoreByPunctuality).toBeDefined();
+    expect(schemas.QuarterPoint).toBeDefined();
+  });
 });
