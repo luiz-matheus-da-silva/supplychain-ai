@@ -33,3 +33,18 @@ export class SellerNotFoundError extends Error {
     this.name = 'SellerNotFoundError';
   }
 }
+
+export class InvalidDemandAnalysisOutputError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'InvalidDemandAnalysisOutputError';
+  }
+}
+
+/** Lançado quando a categoria pedida não existe em `products`. A camada HTTP traduz para 404. */
+export class DemandCategoryNotFoundError extends Error {
+  constructor(category: string) {
+    super(`Categoria não encontrada: ${category}.`);
+    this.name = 'DemandCategoryNotFoundError';
+  }
+}
