@@ -72,7 +72,6 @@ export function PeriodFilter({
         <Calendar
           mode="range"
           locale={ptBR}
-          captionLayout="dropdown"
           startMonth={new Date(2016, 0)}
           endMonth={new Date(2018, 11)}
           defaultMonth={fromDay(from) ?? new Date(2018, 0)}

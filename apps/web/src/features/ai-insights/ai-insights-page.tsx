@@ -268,21 +268,23 @@ export function AiInsightsPage() {
         actions={<PeriodFilter from={from} to={to} onChange={filters.set} />}
       />
 
-      <Tabs defaultValue="delivery">
-        <TabsList className="h-auto! flex-wrap">
-          <TabsTrigger value="delivery">
-            <Truck aria-hidden />
-            Delivery Intelligence
-          </TabsTrigger>
-          <TabsTrigger value="seller">
-            <Store aria-hidden />
-            Seller Intelligence
-          </TabsTrigger>
-          <TabsTrigger value="demand">
-            <ChartNoAxesCombined aria-hidden />
-            Demand Intelligence
-          </TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="delivery" className="gap-4">
+        <div className="max-w-full overflow-x-auto">
+          <TabsList>
+            <TabsTrigger value="delivery">
+              <Truck aria-hidden />
+              Delivery Intelligence
+            </TabsTrigger>
+            <TabsTrigger value="seller">
+              <Store aria-hidden />
+              Seller Intelligence
+            </TabsTrigger>
+            <TabsTrigger value="demand">
+              <ChartNoAxesCombined aria-hidden />
+              Demand Intelligence
+            </TabsTrigger>
+          </TabsList>
+        </div>
         <TabsContent value="delivery" className="space-y-4">
           <DeliveryTab from={from} to={to} />
         </TabsContent>
