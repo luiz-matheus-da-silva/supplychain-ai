@@ -115,7 +115,9 @@ function Verdict({ level, summary }: { level?: Level | undefined; summary: strin
               </ToneBadge>
             )}
           </div>
-          <p className="max-w-prose text-base leading-relaxed text-foreground">{summary}</p>
+          <p className="text-base leading-relaxed [overflow-wrap:anywhere] text-pretty text-foreground">
+            {summary}
+          </p>
         </div>
       </CardContent>
     </Card>
