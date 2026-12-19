@@ -25,7 +25,11 @@ function createFakeModel(behavior: (prompt: ChatPromptValueInterface) => Promise
   return { model, withStructuredOutput, receivedPrompts };
 }
 
-const input = { metrics: '{"totalOrders": 120}', limitations: '- Volume de 20 pedidos' };
+const input = {
+  metrics: '{"totalOrders": 120}',
+  insights: '{"benchmark":{"lateDeliveryRate":null}}',
+  limitations: '- Volume de 20 pedidos',
+};
 
 describe('createSellerAnalysisChain', () => {
   it('pede ao modelo uma saída estruturada no formato do schema', () => {

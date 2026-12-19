@@ -4,10 +4,12 @@ import {
   type SellerAnalysisGraph,
   type SellerAnalysisRunner,
 } from '../application/ai/use-cases/run-seller-analysis.js';
+import type { SellerInsightsRepository } from '../application/sellers/ports/seller-insights.repository.js';
 import type { SellersRepository } from '../application/sellers/ports/sellers.repository.js';
 
 import { createSellerAnalysisChain } from '../infrastructure/ai/chains/seller-analysis.chain.js';
 import { createOllamaClient } from '../infrastructure/ai/ollama.client.js';
+import { PostgresSellerInsightsRepository } from '../infrastructure/sellers/repositories/postgres-seller-insights.repository.js';
 import { PostgresSellersRepository } from '../infrastructure/sellers/repositories/postgres-sellers.repository.js';
 
 /**
@@ -17,19 +19,21 @@ import { PostgresSellersRepository } from '../infrastructure/sellers/repositorie
  */
 export function createSellerAnalysisWorkflow(
   sellersRepository: SellersRepository = new PostgresSellersRepository(),
+  sellerInsightsRepository: SellerInsightsRepository = new PostgresSellerInsightsRepository(),
 ): SellerAnalysisGraph {
   // Lança AiServiceNotConfiguredError sem OLLAMA_MODEL.
   const model = createOllamaClient();
   const chain = createSellerAnalysisChain(model);
 
-  return createSellerAnalysisGraph({ sellersRepository, chain });
+  return createSellerAnalysisGraph({ sellersRepository, sellerInsightsRepository, chain });
 }
 
 export function createSellerAnalysisRunner(
   sellersRepository?: SellersRepository,
+  sellerInsightsRepository?: SellerInsightsRepository,
 ): SellerAnalysisRunner {
   return new RunSellerAnalysis(
-    createSellerAnalysisWorkflow(sellersRepository),
+    createSellerAnalysisWorkflow(sellersRepository, sellerInsightsRepository),
     // Detalhe técnico da falha só no log; a resposta HTTP leva uma mensagem controlada.
     (detail) => console.warn('[ai] seller-analysis degradada:', detail),
   );
@@ -41,11 +45,12 @@ export function createSellerAnalysisRunner(
  */
 export function createLazySellerAnalysisRunner(
   sellersRepository?: SellersRepository,
+  sellerInsightsRepository?: SellerInsightsRepository,
 ): () => SellerAnalysisRunner {
   let runner: SellerAnalysisRunner | undefined;
 
   return () => {
-    runner ??= createSellerAnalysisRunner(sellersRepository);
+    runner ??= createSellerAnalysisRunner(sellersRepository, sellerInsightsRepository);
     return runner;
   };
 }

@@ -16,14 +16,16 @@ const MAX_ATTEMPTS = 2;
  */
 export function createAnalyzeSellerMetricsNode(chain: SellerAnalysisChain) {
   return async function analyzeSellerMetrics(state: SellerAnalysisStateType) {
-    if (!state.metrics || !state.sufficiency) {
-      throw new Error('Métricas e suficiência são necessárias para realizar a análise.');
+    if (!state.metrics || !state.sufficiency || !state.insights) {
+      throw new Error('Métricas, suficiência e insights são necessários para realizar a análise.');
     }
 
     const { sellerId: _sellerId, zipCodePrefix: _zipCodePrefix, ...indicators } = state.metrics;
 
     const input = {
       metrics: JSON.stringify(indicators, null, 2),
+      // Compacto (sem indentação): são centenas de tokens a menos no contexto do modelo local.
+      insights: JSON.stringify(state.insights),
       limitations:
         state.sufficiency.reasons.length > 0
           ? state.sufficiency.reasons.map((reason) => `- ${reason}`).join('\n')

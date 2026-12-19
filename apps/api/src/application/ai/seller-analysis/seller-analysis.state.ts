@@ -3,12 +3,14 @@ import { Annotation } from '@langchain/langgraph';
 import type { SellerListItem } from '../../sellers/models/seller.types.js';
 
 import type { SellerDataSufficiencyResult } from './rules/data-sufficiency.js';
+import type { SellerInsights } from './rules/seller-insights.js';
 import type { SellerAnalysisRequest } from './schemas/seller-analysis.request.schema.js';
 import type { SellerAnalysis } from './schemas/seller-analysis.schema.js';
 
 export type SellerAnalysisStatus =
   | 'pending'
   | 'metrics_collected'
+  | 'insights_collected'
   | 'analyzing_metrics'
   // Final do caminho sem IA: poucos pedidos e o modelo não foi chamado.
   | 'insufficient_data'
@@ -33,6 +35,13 @@ export const SellerAnalysisState = Annotation.Root({
 
   // Veredito sobre a amostra (preenchido pelo nó de suficiência). Decide o caminho.
   sufficiency: Annotation<SellerDataSufficiencyResult | null>({
+    value: (_, next) => next,
+    default: () => null,
+  }),
+
+  // Comparação com os outros vendedores, distribuição das notas, nota por prazo e tendência.
+  // Calculados em código (preenchido pelo nó de insights; fica nulo no caminho sem IA).
+  insights: Annotation<SellerInsights | null>({
     value: (_, next) => next,
     default: () => null,
   }),

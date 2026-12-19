@@ -1,3 +1,4 @@
+import { buildSellerInsights } from '#src/application/ai/seller-analysis/rules/seller-insights.js';
 import type { SellerDataSufficiencyResult } from '#src/application/ai/seller-analysis/rules/data-sufficiency.js';
 import type { SellerAnalysis } from '#src/application/ai/seller-analysis/schemas/seller-analysis.schema.js';
 import type { SellerListItem } from '#src/application/sellers/models/seller.types.js';
@@ -37,6 +38,10 @@ export const smallSellerMetrics: SellerListItem = {
   lateDeliveryRate: 11.11,
   reviewCount: 15,
 };
+
+// Insights sem pares e sem pedidos: nenhuma comparação, distribuição vazia. Passa pela mesma regra
+// pura do workflow real (as linhas do repositório falso padrão são vazias).
+export const emptySellerInsights = buildSellerInsights(sellerMetrics, [], []);
 
 export const sellerSufficiency: SellerDataSufficiencyResult = {
   status: 'sufficient',

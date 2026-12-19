@@ -11,6 +11,7 @@ import { registerErrorHandling } from '#src/presentation/http/errors/error-handl
 import { createAiRoutes } from '#src/presentation/http/routes/ai.routes.js';
 
 import {
+  emptySellerInsights,
   sellerAnalysis,
   sellerMetrics,
   sellerSufficiency,
@@ -18,6 +19,7 @@ import {
 
 const report: SellerAnalysisReport = {
   metrics: sellerMetrics,
+  insights: emptySellerInsights,
   sufficiency: sellerSufficiency,
   analysis: sellerAnalysis,
   degraded: null,
@@ -83,6 +85,7 @@ describe('POST /api/ai/seller-analysis', () => {
   it('devolve 200 com analysis nulo quando o volume é insuficiente', async () => {
     const insufficient: SellerAnalysisReport = {
       metrics: { ...sellerMetrics, totalOrders: 0 },
+      insights: null,
       sufficiency: {
         status: 'insufficient',
         isSufficient: false,

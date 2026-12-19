@@ -9,8 +9,10 @@ import {
 } from '#src/application/ai/use-cases/run-seller-analysis.js';
 
 import { createFakeSellersRepository } from '../../../../support/fakes/fake-repositories.js';
+import { createFakeSellerInsightsRepository } from '../../../../support/fakes/fake-seller-insights-repository.js';
 import { createFakeSellerAnalysisChain } from '../../../../support/fakes/fake-seller-analysis-chain.js';
 import {
+  emptySellerInsights,
   sellerAnalysis,
   sellerMetrics,
   sellerRequest,
@@ -27,6 +29,7 @@ function setup(metrics = sellerMetrics) {
   const fakeChain = createFakeSellerAnalysisChain(sellerAnalysis);
   const graph = createSellerAnalysisGraph({
     sellersRepository: repo.repository,
+    sellerInsightsRepository: createFakeSellerInsightsRepository().repository,
     chain: fakeChain.chain,
   });
 
@@ -41,6 +44,7 @@ describe('RunSellerAnalysis', () => {
 
     expect(report).toEqual({
       metrics: sellerMetrics,
+      insights: emptySellerInsights,
       sufficiency: sellerSufficiency,
       analysis: sellerAnalysis,
       degraded: null,
@@ -53,6 +57,7 @@ describe('RunSellerAnalysis', () => {
     const report = await runner.execute(sellerRequest);
 
     expect(report.analysis).toBeNull();
+    expect(report.insights).toBeNull();
     expect(report.sufficiency.status).toBe('insufficient');
     expect(report.sufficiency.reasons).toEqual(['Nenhum pedido do vendedor no período.']);
     expect(fakeChain.invoke).not.toHaveBeenCalled();
@@ -68,6 +73,8 @@ describe('RunSellerAnalysis', () => {
     expect(report.metrics).toEqual(sellerMetrics);
     expect(report.sufficiency).toEqual(sellerSufficiency);
     expect(report.degraded).toEqual(AI_INTERPRETATION_NOT_COMPLETED);
+    // Os insights são calculados em código: seguem na resposta mesmo sem a interpretação.
+    expect(report.insights).toEqual(emptySellerInsights);
   });
 
   it('registra o detalhe técnico da falha no log, e não na resposta', async () => {
@@ -80,6 +87,7 @@ describe('RunSellerAnalysis', () => {
     fakeChain.invoke.mockRejectedValue(new Error('connect ECONNREFUSED'));
     const graph = createSellerAnalysisGraph({
       sellersRepository: repo.repository,
+      sellerInsightsRepository: createFakeSellerInsightsRepository().repository,
       chain: fakeChain.chain,
     });
     const onDegraded = vi.fn();

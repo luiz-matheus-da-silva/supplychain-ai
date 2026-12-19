@@ -11,6 +11,8 @@ export interface SellerAnalysisChain {
   invoke(input: {
     /** Indicadores do vendedor, em JSON. */
     metrics: string;
+    /** Comparação, distribuição das notas, nota por prazo e tendência, em JSON compacto. */
+    insights: string;
     /** Ressalvas da verificação de suficiência, em texto. */
     limitations: string;
   }): Promise<SellerAnalysis>;

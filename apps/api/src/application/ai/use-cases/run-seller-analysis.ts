@@ -4,6 +4,7 @@ import {
   type AnalysisDegradation,
   type DegradedLogger,
 } from '../degraded.js';
+import type { SellerInsights } from '../seller-analysis/rules/seller-insights.js';
 import type { SellerDataSufficiencyResult } from '../seller-analysis/rules/data-sufficiency.js';
 import type { SellerAnalysisRequest } from '../seller-analysis/schemas/seller-analysis.request.schema.js';
 import type { SellerAnalysis } from '../seller-analysis/schemas/seller-analysis.schema.js';
@@ -12,6 +13,11 @@ import type { createSellerAnalysisGraph } from '../seller-analysis/seller-analys
 /** O que o chamador (ex.: a rota HTTP) recebe ao final da análise. */
 export interface SellerAnalysisReport {
   metrics: SellerListItem;
+  /**
+   * Comparação com os outros vendedores, notas e tendência, calculadas em código. `null` quando o
+   * volume foi insuficiente (os insights nem são consultados); mantido quando a IA degrada.
+   */
+  insights: SellerInsights | null;
   /** Veredito sobre a amostra. Quando `limited`, leia a análise com as ressalvas. */
   sufficiency: SellerDataSufficiencyResult;
   /** `null` quando o volume foi insuficiente: o modelo não foi chamado. */
@@ -45,6 +51,7 @@ export class RunSellerAnalysis implements SellerAnalysisRunner {
     if (state.status === 'insufficient_data') {
       return {
         metrics: state.metrics,
+        insights: null,
         sufficiency: state.sufficiency,
         analysis: null,
         degraded: null,
@@ -58,6 +65,7 @@ export class RunSellerAnalysis implements SellerAnalysisRunner {
 
       return {
         metrics: state.metrics,
+        insights: state.insights,
         sufficiency: state.sufficiency,
         analysis: null,
         degraded: AI_INTERPRETATION_NOT_COMPLETED,
@@ -70,6 +78,7 @@ export class RunSellerAnalysis implements SellerAnalysisRunner {
 
     return {
       metrics: state.metrics,
+      insights: state.insights,
       sufficiency: state.sufficiency,
       analysis: state.analysis,
       degraded: null,

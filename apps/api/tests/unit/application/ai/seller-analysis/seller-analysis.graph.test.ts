@@ -7,8 +7,10 @@ import {
 import { createSellerAnalysisGraph } from '#src/application/ai/seller-analysis/seller-analysis.graph.js';
 
 import { createFakeSellersRepository } from '../../../../support/fakes/fake-repositories.js';
+import { createFakeSellerInsightsRepository } from '../../../../support/fakes/fake-seller-insights-repository.js';
 import { createFakeSellerAnalysisChain } from '../../../../support/fakes/fake-seller-analysis-chain.js';
 import {
+  emptySellerInsights,
   sellerAnalysis,
   sellerMetrics,
   sellerRequest,
@@ -21,14 +23,16 @@ const page = { page: 1, limit: 1, totalItems: 1, totalPages: 1 };
 function setup(metrics = sellerMetrics) {
   const repo = createFakeSellersRepository();
   repo.list.mockResolvedValue({ data: [metrics], pagination: page });
+  const insightsRepo = createFakeSellerInsightsRepository();
   const fakeChain = createFakeSellerAnalysisChain(sellerAnalysis);
 
   const graph = createSellerAnalysisGraph({
     sellersRepository: repo.repository,
+    sellerInsightsRepository: insightsRepo.repository,
     chain: fakeChain.chain,
   });
 
-  return { graph, repo, fakeChain };
+  return { graph, repo, insightsRepo, fakeChain };
 }
 
 describe('SellerAnalysisGraph', () => {
@@ -48,6 +52,7 @@ describe('SellerAnalysisGraph', () => {
 
     expect(result.metrics).toEqual(sellerMetrics);
     expect(result.sufficiency?.status).toBe('sufficient');
+    expect(result.insights).toEqual(emptySellerInsights);
     expect(result.analysis).toEqual(sellerAnalysis);
     expect(result.status).toBe('completed');
     expect(result.error).toBeNull();
@@ -102,6 +107,7 @@ describe('SellerAnalysisGraph', () => {
     expect(fakeChain.invoke).not.toHaveBeenCalled();
     expect(result.sufficiency?.status).toBe('insufficient');
     expect(result.analysis).toBeNull();
+    expect(result.insights).toBeNull();
     expect(result.status).toBe('insufficient_data');
   });
 
@@ -149,5 +155,61 @@ describe('SellerAnalysisGraph', () => {
     expect(fakeChain.invoke).toHaveBeenCalledOnce();
     expect(result.status).toBe('failed');
     expect(result.error).toContain('ECONNREFUSED');
+  });
+
+  it('consulta os insights do vendedor com o período do pedido e em paralelo', async () => {
+    const { graph, insightsRepo } = setup();
+
+    await graph.invoke({ request: sellerRequest });
+
+    const period = { from: sellerRequest.from, to: sellerRequest.to };
+    expect(insightsRepo.getPeerRows).toHaveBeenCalledWith(period);
+    expect(insightsRepo.getSellerOrderRows).toHaveBeenCalledWith('seller-1', period);
+  });
+
+  it('não envia o período aos insights quando ele não é informado', async () => {
+    const { graph, insightsRepo } = setup();
+
+    await graph.invoke({ request: { sellerId: 'seller-1' } });
+
+    expect(insightsRepo.getPeerRows).toHaveBeenCalledWith({});
+    expect(insightsRepo.getSellerOrderRows).toHaveBeenCalledWith('seller-1', {});
+  });
+
+  it('envia os insights ao modelo em JSON compacto', async () => {
+    const { graph, fakeChain } = setup();
+
+    await graph.invoke({ request: sellerRequest });
+
+    const input = fakeChain.invoke.mock.calls[0]?.[0];
+    expect(input?.insights).toBe(JSON.stringify(emptySellerInsights));
+    expect(input?.insights).not.toContain('\n');
+  });
+
+  it('não consulta pares nem pedidos no caminho sem IA (volume insuficiente)', async () => {
+    const { graph, insightsRepo } = setup({ ...sellerMetrics, totalOrders: 3 });
+
+    await graph.invoke({ request: sellerRequest });
+
+    expect(insightsRepo.getPeerRows).not.toHaveBeenCalled();
+    expect(insightsRepo.getSellerOrderRows).not.toHaveBeenCalled();
+  });
+
+  it('mantém os insights no State quando a IA falha', async () => {
+    const { graph, fakeChain } = setup();
+    fakeChain.invoke.mockRejectedValue(new Error('connect ECONNREFUSED'));
+
+    const result = await graph.invoke({ request: sellerRequest });
+
+    expect(result.status).toBe('failed');
+    expect(result.insights).toEqual(emptySellerInsights);
+  });
+
+  it('propaga o erro do banco na coleta dos insights, sem chamar o modelo', async () => {
+    const { graph, insightsRepo, fakeChain } = setup();
+    insightsRepo.getPeerRows.mockRejectedValue(new Error('connection refused'));
+
+    await expect(graph.invoke({ request: sellerRequest })).rejects.toThrow('connection refused');
+    expect(fakeChain.invoke).not.toHaveBeenCalled();
   });
 });
