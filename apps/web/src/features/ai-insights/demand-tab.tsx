@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, Minus, Play, TrendingDown, TrendingUp } from 'lucide-react';
+import { ChartNoAxesCombined, Play } from 'lucide-react';
 import { useState } from 'react';
 
 import { SelectFilter } from '@/components/shared/filters';
@@ -7,10 +7,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-import { AnalysisError, AnalysisReport, ReportSkeleton, type Level } from './analysis-report';
-import { useCategoryOptions, useDemandAnalysis, type DemandReport } from './api';
-import { DemandInsightsSection } from './demand-insights';
-import { demandKpis } from './demand-kpis';
+import { AnalysisError, ReportSkeleton } from './analysis-report';
+import { useCategoryOptions, useDemandAnalysis } from './api';
+import { DemandResult } from './demand-result';
 import {
   isComplete,
   periodProblems,
@@ -18,15 +17,6 @@ import {
   sameRangeLastYear,
   type DayRange,
 } from './demand-periods';
-
-const DIRECTION_LEVELS: Record<
-  NonNullable<DemandReport['variations']>['overall']['direction'],
-  Level
-> = {
-  growth: { tone: 'info', icon: TrendingUp, label: 'Demanda em alta' },
-  decline: { tone: 'neutral', icon: TrendingDown, label: 'Demanda em queda' },
-  stable: { tone: 'neutral', icon: Minus, label: 'Demanda estável' },
-};
 
 function RunningNotice() {
   return (
@@ -149,19 +139,7 @@ export function DemandTab() {
       </Card>
       {analysis.isPending && <ReportSkeleton />}
       {analysis.isError && <AnalysisError error={analysis.error} onRetry={run} />}
-      {report && !analysis.isPending && (
-        <AnalysisReport
-          sufficiency={report.sufficiency}
-          degraded={report.degraded}
-          analysis={report.analysis}
-          level={
-            report.variations ? DIRECTION_LEVELS[report.variations.overall.direction] : undefined
-          }
-          kpis={demandKpis(report)}
-          charts={report.variations && <DemandInsightsSection variations={report.variations} />}
-          insufficientText="Um dos períodos tem poucos pedidos ou itens para uma comparação responsável, então o modelo não foi chamado."
-        />
-      )}
+      {report && !analysis.isPending && <DemandResult report={report} />}
     </>
   );
 }

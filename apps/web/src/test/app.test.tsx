@@ -886,3 +886,98 @@ describe('AI Insights: Demand Intelligence', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('AI Insights: Histórico', () => {
+  const openHistory = async () => {
+    await userEvent.click(screen.getByRole('tab', { name: 'Histórico' }));
+  };
+
+  it('lista as execuções com status, duração, resumo e erro controlado', async () => {
+    mockApi({ '/api/ai/analyses': () => ({ body: fixtures.analysesList }) });
+    renderApp('/ai-insights');
+    await openHistory();
+
+    expect(await screen.findByText('Resumo escrito pelo modelo.')).toBeInTheDocument();
+    expect(screen.getByText('Concluída')).toBeInTheDocument();
+    expect(screen.getByText('42 s')).toBeInTheDocument();
+    expect(screen.getByText('2 min 8 s')).toBeInTheDocument();
+    expect(screen.getByText('Sem interpretação do modelo')).toBeInTheDocument();
+    expect(screen.getByText('A interpretação por IA não foi concluída.')).toBeInTheDocument();
+    expect(screen.getByText('A análise falhou por um erro inesperado.')).toBeInTheDocument();
+    // Execução que falhou não gerou relatório: não há o que abrir.
+    expect(
+      screen.getByRole('button', { name: /Abrir análise de Seller Intelligence/ }),
+    ).toBeDisabled();
+  });
+
+  it('abre uma análise anterior com o mesmo relatório da execução', async () => {
+    mockApi({
+      '/api/ai/analyses': () => ({ body: fixtures.analysesList }),
+      [`/api/ai/analyses/${fixtures.ANALYSIS_ID}`]: () => ({ body: fixtures.analysisDetail }),
+    });
+    renderApp('/ai-insights');
+    await openHistory();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Abrir análise de Delivery Intelligence/ }),
+    );
+
+    expect(await screen.findByText(/um ponto de atenção moderado/)).toBeInTheDocument();
+    expect(screen.getByText('Risco moderado')).toBeInTheDocument();
+    expect(screen.getByText('qwen2.5vl:7b')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByText('Análise aberta')).not.toBeInTheDocument();
+  });
+
+  it('avisa quando o relatório guardado não está mais no formato atual', async () => {
+    mockApi({
+      '/api/ai/analyses': () => ({ body: fixtures.analysesList }),
+      [`/api/ai/analyses/${fixtures.ANALYSIS_ID}`]: () => ({
+        body: { ...fixtures.analysisDetail, result: { antigo: true } },
+      }),
+    });
+    renderApp('/ai-insights');
+    await openHistory();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Abrir análise de Delivery Intelligence/ }),
+    );
+
+    expect(await screen.findByText(/não está mais no formato atual/)).toBeInTheDocument();
+  });
+
+  it('filtra por status e envia o filtro à API', async () => {
+    const calls = mockApi({ '/api/ai/analyses': () => ({ body: fixtures.analysesList }) });
+    renderApp('/ai-insights');
+    await openHistory();
+    await screen.findByText('Resumo escrito pelo modelo.');
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Status' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Falhou' }));
+
+    await waitFor(() =>
+      expect(calls.some((url) => url.searchParams.get('status') === 'failed')).toBe(true),
+    );
+  });
+
+  it('mostra o estado vazio quando ainda não há análises', async () => {
+    mockApi({
+      '/api/ai/analyses': () => ({
+        body: { data: [], pagination: { page: 1, limit: 10, totalItems: 0, totalPages: 0 } },
+      }),
+    });
+    renderApp('/ai-insights');
+    await openHistory();
+
+    expect(await screen.findByText('Nenhuma análise encontrada')).toBeInTheDocument();
+  });
+
+  it('mostra erro quando a API recusa a consulta', async () => {
+    mockApi({ '/api/ai/analyses': () => ({ status: 400 }) });
+    renderApp('/ai-insights');
+    await openHistory();
+
+    expect(await screen.findByText(/A API recusou a consulta/)).toBeInTheDocument();
+  });
+});

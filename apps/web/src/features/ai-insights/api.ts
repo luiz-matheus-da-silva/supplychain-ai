@@ -1,7 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { apiGet, apiPost } from '@/lib/api/client';
+import { paginationSchema } from '@/lib/api/pagination';
 
 const sufficiencySchema = z.object({
   status: z.enum(['sufficient', 'limited', 'insufficient']),
@@ -257,6 +258,32 @@ const demandReportSchema = z.object({
   degraded: degradedSchema,
 });
 
+const workflowSchema = z.enum(['delivery', 'seller', 'demand']);
+const executionStatusSchema = z.enum(['completed', 'degraded', 'insufficient_data', 'failed']);
+
+const analysisSummarySchema = z.object({
+  id: z.string(),
+  workflow: workflowSchema,
+  status: executionStatusSchema,
+  startedAt: z.string(),
+  finishedAt: z.string(),
+  durationMs: z.number(),
+  model: z.string().nullable(),
+  // Mensagem controlada: o detalhe técnico fica só no log do servidor.
+  errorMessage: z.string().nullable(),
+  summary: z.string().nullable(),
+});
+
+const analysesListSchema = z.object({
+  data: z.array(analysisSummarySchema),
+  pagination: paginationSchema,
+});
+
+const analysisDetailSchema = analysisSummarySchema.extend({
+  request: z.unknown(),
+  result: z.unknown(),
+});
+
 const categoryOptionsSchema = z.object({
   data: z.array(z.object({ categoryName: z.string() })),
 });
@@ -269,6 +296,18 @@ export type SellerInsights = z.infer<typeof sellerInsightsSchema>;
 export type PeerComparison = z.infer<typeof peerComparisonSchema>;
 export type TrendDirection = z.infer<typeof trendDirectionSchema>;
 export type SellerReport = z.infer<typeof sellerReportSchema>;
+
+export type AnalysisWorkflow = z.infer<typeof workflowSchema>;
+export type ExecutionStatus = z.infer<typeof executionStatusSchema>;
+export type AnalysisSummary = z.infer<typeof analysisSummarySchema>;
+export type AnalysisDetail = z.infer<typeof analysisDetailSchema>;
+
+/** Valida o relatório guardado com o mesmo schema da execução: histórico e execução não divergem. */
+export const parseStoredReport = {
+  delivery: (value: unknown) => deliveryReportSchema.safeParse(value),
+  seller: (value: unknown) => sellerReportSchema.safeParse(value),
+  demand: (value: unknown) => demandReportSchema.safeParse(value),
+};
 
 export type DemandReport = z.infer<typeof demandReportSchema>;
 export type DemandVariations = z.infer<typeof demandVariationsSchema>;
@@ -317,4 +356,29 @@ export const useCategoryOptions = () =>
         signal,
       }),
     staleTime: Infinity,
+  });
+
+export interface AnalysesFilters {
+  page: number;
+  workflow?: AnalysisWorkflow | undefined;
+  status?: ExecutionStatus | undefined;
+}
+
+export const useAnalyses = (filters: AnalysesFilters) =>
+  useQuery({
+    queryKey: ['ai-analyses', filters],
+    queryFn: ({ signal }) =>
+      apiGet('/api/ai/analyses', analysesListSchema, {
+        params: { ...filters, limit: 10 },
+        signal,
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+export const useAnalysis = (id: string | undefined) =>
+  useQuery({
+    queryKey: ['ai-analysis', id],
+    queryFn: ({ signal }) =>
+      apiGet(`/api/ai/analyses/${id as string}`, analysisDetailSchema, { signal }),
+    enabled: id !== undefined,
   });

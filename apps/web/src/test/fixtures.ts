@@ -439,3 +439,47 @@ export const demandReport = {
   },
   degraded: null,
 };
+
+export const ANALYSIS_ID = '3f2b8c1e-9d4a-4e6b-8c7a-1b2c3d4e5f60';
+
+const analysisSummary = (overrides: Record<string, unknown>) => ({
+  id: ANALYSIS_ID,
+  workflow: 'delivery',
+  status: 'completed',
+  startedAt: '2018-03-01T13:00:00.000Z',
+  finishedAt: '2018-03-01T13:00:42.000Z',
+  durationMs: 42_000,
+  model: 'qwen2.5vl:7b',
+  errorMessage: null,
+  summary: 'Resumo escrito pelo modelo.',
+  ...overrides,
+});
+
+export const analysesList = {
+  data: [
+    analysisSummary({}),
+    analysisSummary({
+      id: 'b0000000-0000-4000-8000-000000000002',
+      workflow: 'demand',
+      status: 'degraded',
+      durationMs: 128_000,
+      errorMessage: 'A interpretação por IA não foi concluída.',
+      summary: null,
+    }),
+    analysisSummary({
+      id: 'c0000000-0000-4000-8000-000000000003',
+      workflow: 'seller',
+      status: 'failed',
+      durationMs: 3_000,
+      errorMessage: 'A análise falhou por um erro inesperado.',
+      summary: null,
+    }),
+  ],
+  pagination: { page: 1, limit: 10, totalItems: 3, totalPages: 1 },
+};
+
+export const analysisDetail = {
+  ...analysesList.data[0],
+  request: { from: '2018-01-01T00:00:00.000Z' },
+  result: deliveryReport,
+};
