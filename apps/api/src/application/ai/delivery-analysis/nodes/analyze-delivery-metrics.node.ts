@@ -12,7 +12,7 @@ const MAX_ATTEMPTS = 2;
  * LangChain nem Ollama.
  *
  * A saída também é validada em código: percentuais citados no texto precisam ser os que a
- * aplicação calculou. Divergência conta como saída inválida (retentada).
+ * aplicação calculou (taxas nacionais e números dos grupos dos recortes). Divergência conta como saída inválida (retentada).
  *
  * Erros de saída inválida são retentados até `MAX_ATTEMPTS`. Qualquer
  * outro erro (LLM indisponível, rede etc.) encerra imediatamente.
@@ -39,7 +39,7 @@ export function createAnalyzeDeliveryMetricsNode(chain: DeliveryAnalysisChain) {
       try {
         const analysis = await chain.invoke(input);
 
-        const unsupported = findUnsupportedPercentages(analysis, state.metrics);
+        const unsupported = findUnsupportedPercentages(analysis, state.metrics, state.breakdowns);
         if (unsupported.length > 0) {
           throw new InvalidDeliveryAnalysisOutputError(
             `Percentuais fora das métricas calculadas: ${unsupported.join(', ')}.`,

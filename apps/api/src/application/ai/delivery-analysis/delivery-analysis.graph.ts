@@ -56,7 +56,9 @@ export function createDeliveryAnalysisGraph({
 }: DeliveryAnalysisGraphDependencies) {
   const collectDeliveryMetrics = createCollectDeliveryMetricsNode(analyticsRepository);
   const checkDataSufficiency = createCheckDataSufficiencyNode();
-  const collectDeliveryBreakdowns = createCollectDeliveryBreakdownsNode(deliveryBreakdownsRepository);
+  const collectDeliveryBreakdowns = createCollectDeliveryBreakdownsNode(
+    deliveryBreakdownsRepository,
+  );
   const analyzeDeliveryMetrics = createAnalyzeDeliveryMetricsNode(chain);
   const insufficientDataReport = createInsufficientDataReportNode();
 

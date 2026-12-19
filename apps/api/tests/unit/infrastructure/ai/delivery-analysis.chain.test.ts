@@ -69,8 +69,27 @@ describe('createDeliveryAnalysisChain', () => {
     // ...e a variável {metrics} foi substituída pelo JSON das métricas.
     expect(messages[1]?.content).toContain(metrics);
     expect(messages[1]?.content).not.toContain('{metrics}');
+    expect(messages[1]?.content).toContain(breakdowns);
+    expect(messages[1]?.content).not.toContain('{breakdowns}');
     expect(messages[1]?.content).toContain(limitations);
     expect(messages[1]?.content).not.toContain('{limitations}');
+  });
+
+  it('instrui o modelo a falar em concentração de atrasos e nunca em causa', async () => {
+    const { model, receivedPrompts } = createFakeModel();
+
+    await createDeliveryAnalysisChain(model).invoke({
+      metrics: '{}',
+      breakdowns: '{}',
+      limitations: '-',
+    });
+
+    const system = String(receivedPrompts[0]?.toChatMessages()[0]?.content);
+    expect(system).toContain('concentração de atrasos');
+    expect(system).toContain('nunca escreva "a causa é"');
+    // O modelo não pode alegar falta de dados geográficos: eles são enviados em breakdowns.
+    expect(system).toContain('Não diga que faltam informações geográficas');
+    expect(system).toContain('shareOfLateOrders');
   });
 
   it('traduz saída fora do schema para InvalidDeliveryAnalysisOutputError', async () => {

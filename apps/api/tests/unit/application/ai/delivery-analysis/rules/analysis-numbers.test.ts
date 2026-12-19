@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { buildDeliveryBreakdowns } from '#src/application/ai/delivery-analysis/rules/delivery-breakdown.js';
 import { findUnsupportedPercentages } from '#src/application/ai/delivery-analysis/rules/analysis-numbers.js';
 
 import {
@@ -72,5 +73,65 @@ describe('findUnsupportedPercentages', () => {
     expect(findUnsupportedPercentages(withSummary('90,04% no prazo.'), noOnTime)).toEqual([
       '90,04%',
     ]);
+  });
+});
+
+describe('findUnsupportedPercentages com recortes geográficos', () => {
+  // AL: 200 entregas, 100 atrasos = 50% (+40,04 p.p. sobre os 9,96% nacionais); 2,49% dos 4.009 atrasos.
+  const breakdowns = buildDeliveryBreakdowns(
+    [
+      {
+        dimension: 'customerState',
+        key: 'AL',
+        totalDeliveredOrders: 200,
+        lateDeliveredOrders: 100,
+      },
+      { dimension: 'route', key: 'SP→AL', totalDeliveredOrders: 150, lateDeliveredOrders: 60 },
+    ],
+    metrics,
+  );
+
+  it('aceita a taxa, a participação e a diferença de um grupo enviado', () => {
+    const analysis = withSummary(
+      'AL tem 50% de atraso, 2,49% dos atrasos nacionais e fica 40,04% acima da média.',
+    );
+
+    expect(findUnsupportedPercentages(analysis, metrics, breakdowns)).toEqual([]);
+  });
+
+  it('aceita os percentuais da rota', () => {
+    expect(
+      findUnsupportedPercentages(withSummary('A rota SP→AL atrasa 40%.'), metrics, breakdowns),
+    ).toEqual([]);
+  });
+
+  it('rejeita percentual inventado mesmo com recortes (o caso 99,04% continua barrado)', () => {
+    expect(
+      findUnsupportedPercentages(withSummary('AL chega a 71% de atraso.'), metrics, breakdowns),
+    ).toEqual(['71%']);
+  });
+
+  it('sem recortes, o percentual de um grupo não é aceito', () => {
+    expect(findUnsupportedPercentages(withSummary('AL tem 50% de atraso.'), metrics)).toEqual([
+      '50%',
+    ]);
+  });
+
+  it('aceita a diferença negativa escrita em módulo', () => {
+    const below = buildDeliveryBreakdowns(
+      [
+        {
+          dimension: 'customerState',
+          key: 'SP',
+          totalDeliveredOrders: 1_000,
+          lateDeliveredOrders: 20,
+        },
+      ],
+      metrics,
+    ); // 2% de atraso: 7,96 p.p. abaixo da média nacional
+
+    expect(
+      findUnsupportedPercentages(withSummary('SP fica 7,96% abaixo da média.'), metrics, below),
+    ).toEqual([]);
   });
 });
