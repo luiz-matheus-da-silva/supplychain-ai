@@ -21,7 +21,7 @@ executando análises com métricas reais, evidências e fallback.
 | 01     | Fundação e infraestrutura                   | Concluída                      |
 | 02     | Engenharia e ingestão de dados              | Concluída                      |
 | 03     | Backend e inteligência analítica            | Concluída                      |
-| 04     | Frontend e dashboard operacional            | Parcial (validar)              |
+| 04     | Frontend e dashboard operacional            | Concluída                      |
 | 05     | Delivery Intelligence (MVP)                 | Concluída (persistência na 06) |
 | 06     | Seller Intelligence e histórico de análises | Não iniciada                   |
 | 07     | Demand Intelligence, testes e finalização   | Não iniciada                   |
@@ -158,23 +158,32 @@ executando análises com métricas reais, evidências e fallback.
 ### Tarefas
 
 - [x] Layout principal, navegação e componentes reutilizáveis (`app-layout`, shadcn/ui).
-- [ ] Dashboard com KPIs e gráficos essenciais (pasta `features/dashboard` existe; validar).
-- [ ] Filtro de período integrado aos endpoints analíticos.
-- [ ] Listagem e detalhe de pedidos (`features/orders`; validar).
-- [ ] Páginas de produtos, categorias e vendedores (`features/products`, `features/sellers`).
-  - [ ] Página de categorias.
-- [ ] Visão de entregas e atrasos (`features/deliveries`; validar).
-- [ ] Estados de loading, vazio, erro e sucesso em todas as telas.
-- [ ] Responsividade e identificação clara de "dados históricos".
-- [ ] Testes dos componentes e hooks principais.
+- [x] Dashboard com KPIs e gráficos essenciais (`features/dashboard`): taxa de atraso, grade de
+      entregas, pedidos, receita, frete, ticket médio, nota média e itens × frete. Não há série
+      mensal porque a API não fornece séries temporais; fica como melhoria futura.
+- [x] Filtro de período integrado aos endpoints analíticos (dashboard, entregas, pedidos,
+      vendedores e categorias; o período vive na URL e é validado antes de ir à API).
+- [x] Listagem e detalhe de pedidos (`features/orders`).
+- [x] Páginas de produtos, categorias e vendedores (`features/products`, `features/categories`,
+      `features/sellers`).
+  - [x] Página de categorias, com o novo `GET /api/categories` (pedidos, receita e taxa de
+        atraso por categoria no período, ordenável e paginado).
+- [x] Visão de entregas e atrasos (`features/deliveries`).
+- [x] Estados de loading, vazio, erro e sucesso em todas as telas (testados com a API simulada).
+- [x] Responsividade e identificação clara de "dados históricos" (menu em gaveta no celular,
+      alvos de toque maiores, aviso de dataset histórico e período no cabeçalho das páginas).
+- [x] Testes dos componentes e hooks principais (45 testes em `apps/web/src/test`).
 
 ### Critérios de aceite
 
-- [ ] Dashboard consome dados reais da API e respeita os filtros.
-- [ ] Pedidos, produtos, vendedores e entregas podem ser explorados.
-- [ ] Tabelas com paginação quando aplicável.
-- [ ] Estados loading/empty/error/success tratados.
-- [ ] Interface responsiva e marcada como histórica.
+- [x] Dashboard consome dados reais da API e respeita os filtros.
+- [x] Pedidos, produtos, categorias, vendedores e entregas podem ser explorados.
+- [x] Tabelas com paginação quando aplicável.
+- [x] Estados loading/empty/error/success tratados.
+- [x] Interface responsiva e marcada como histórica.
+
+> A responsividade foi conferida pelo código (breakpoints e gaveta do menu), sem passada visual
+> em dispositivos reais. Vale uma olhada manual antes do vídeo/screenshots da Sprint 07.
 
 ### Riscos
 
@@ -326,8 +335,7 @@ executando análises com métricas reais, evidências e fallback.
 
 As Sprints 01 a 03 estão concluídas. Sequência recomendada:
 
-1. **Validar as telas** da Sprint 04 contra os critérios de aceite (estados de loading,
-   vazio, erro e sucesso, paginação e responsividade).
-2. **Conditional Edges, verificação de suficiência e fallback** no grafo de entregas.
-3. **Tela AI Insights** executando e exibindo a análise (fecha o MVP).
+1. ~~Validar as telas da Sprint 04~~ (feito, com a página de categorias).
+2. ~~Conditional Edges, verificação de suficiência e fallback no grafo de entregas.~~
+3. ~~Tela AI Insights executando e exibindo a análise (fecha o MVP).~~
 4. Persistir análises e execuções (`ai_analyses`, `workflow_executions`), abrindo a Sprint 06.

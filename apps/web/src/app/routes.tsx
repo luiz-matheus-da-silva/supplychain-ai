@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router-dom';
 
 import { AiInsightsPage } from '@/features/ai-insights/ai-insights-page';
+import { CategoriesPage } from '@/features/categories/categories-page';
 import { DashboardPage } from '@/features/dashboard/dashboard-page';
 import { DeliveriesPage } from '@/features/deliveries/deliveries-page';
 import { OrderDetailsPage } from '@/features/orders/order-details-page';
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
       { path: '/orders', element: <OrdersPage /> },
       { path: '/orders/:id', element: <OrderDetailsPage /> },
       { path: '/products', element: <ProductsPage /> },
+      { path: '/categories', element: <CategoriesPage /> },
       { path: '/sellers', element: <SellersPage /> },
       { path: '/deliveries', element: <DeliveriesPage /> },
       { path: '/ai-insights', element: <AiInsightsPage /> },

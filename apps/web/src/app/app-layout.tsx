@@ -1,4 +1,12 @@
-import { BrainCircuit, LayoutDashboard, Package, ReceiptText, Store, Truck } from 'lucide-react';
+import {
+  BrainCircuit,
+  LayoutDashboard,
+  Package,
+  ReceiptText,
+  Shapes,
+  Store,
+  Truck,
+} from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 
 import {
@@ -21,6 +29,7 @@ const NAVIGATION = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/orders', label: 'Pedidos', icon: ReceiptText },
   { to: '/products', label: 'Produtos', icon: Package },
+  { to: '/categories', label: 'Categorias', icon: Shapes },
   { to: '/sellers', label: 'Vendedores', icon: Store },
   { to: '/deliveries', label: 'Entregas', icon: Truck },
   { to: '/ai-insights', label: 'AI Insights', icon: BrainCircuit },

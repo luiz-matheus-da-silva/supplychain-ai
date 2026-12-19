@@ -15,7 +15,7 @@ src/
   components/
     ui/         shadcn/ui (gerado pela CLI)
     shared/     composições reutilizadas entre páginas
-  features/     dashboard, orders, products, sellers, deliveries, ai-insights
+  features/     dashboard, orders, products, categories, sellers, deliveries, ai-insights
   hooks/        filtros na URL e detecção de mobile
   lib/          cliente HTTP, paginação e formatação
   test/         testes e simulação da API

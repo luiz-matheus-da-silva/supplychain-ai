@@ -64,11 +64,12 @@ e o handler já sabe responder (aberto para extensão, fechado para modificaçã
   impossíveis (`2018-02-31`) e período invertido dão 400.
 - `sortBy` e `sortOrder` (`asc` ou `desc`):
 
-| Rota            | `sortBy` aceitos                                                                        | Padrão                |
-| --------------- | --------------------------------------------------------------------------------------- | --------------------- |
-| `/api/orders`   | `purchaseTimestamp`, `totalItemValue`, `totalFreight`                                   | compra, mais recente  |
-| `/api/products` | `productId`, `categoryName`, `weightG`, `photosQuantity`                                | `productId` crescente |
-| `/api/sellers`  | `sellerId`, `totalOrders`, `totalItemRevenue`, `lateDeliveryRate`, `averageReviewScore` | `sellerId` crescente  |
+| Rota              | `sortBy` aceitos                                                                        | Padrão                   |
+| ----------------- | --------------------------------------------------------------------------------------- | ------------------------ |
+| `/api/orders`     | `purchaseTimestamp`, `totalItemValue`, `totalFreight`                                   | compra, mais recente     |
+| `/api/products`   | `productId`, `categoryName`, `weightG`, `photosQuantity`                                | `productId` crescente    |
+| `/api/sellers`    | `sellerId`, `totalOrders`, `totalItemRevenue`, `lateDeliveryRate`, `averageReviewScore` | `sellerId` crescente     |
+| `/api/categories` | `categoryName`, `productCount`, `totalOrders`, `totalItemRevenue`, `lateDeliveryRate`   | `categoryName` crescente |
 
 A ordenação usa uma **lista fixa** (whitelist): a entrada do usuário só escolhe uma chave
 da lista, nunca vira texto de SQL. Valores nulos (ex.: vendedor sem taxa de atraso) ficam

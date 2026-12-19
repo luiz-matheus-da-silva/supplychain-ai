@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -13,7 +13,7 @@ describe('layout e navegação', () => {
     renderApp('/');
 
     expect(screen.getByText('Prometido × entregue')).toBeInTheDocument();
-    expect(within(nav()).getAllByRole('link')).toHaveLength(6);
+    expect(within(nav()).getAllByRole('link')).toHaveLength(7);
     expect(within(nav()).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -177,6 +177,88 @@ describe('produtos', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Limpar filtros' }));
     expect(router.state.location.search).toBe('');
+  });
+});
+
+describe('categorias', () => {
+  it('lista categorias com indicadores, período e limitações da API', async () => {
+    const calls = mockApi();
+    renderApp('/categories?from=2018-01-01&to=2018-01-31');
+
+    expect(await screen.findByText('cama_mesa_banho')).toBeInTheDocument();
+    expect(screen.getByText('bed_bath_table')).toBeInTheDocument();
+    expect(screen.getByText('66,67%')).toBeInTheDocument();
+    expect(screen.getByText('Amostra pequena')).toBeInTheDocument();
+    expect(screen.getByText('Limitação enviada pela API.')).toBeInTheDocument();
+    expect(calls.at(-1)?.search).toContain('from=2018-01-01&to=2018-01-31');
+  });
+
+  it('ordena pelo indicador escolhido, do maior para o menor, e busca por nome', async () => {
+    const calls = mockApi();
+    const router = renderApp('/categories?page=2');
+
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Ordenar por' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Maior receita' }));
+
+    expect(router.state.location.search).toBe('?sort=totalItemRevenue');
+    await waitFor(() => {
+      expect(calls.at(-1)?.searchParams.get('sortBy')).toBe('totalItemRevenue');
+    });
+    expect(calls.at(-1)?.searchParams.get('sortOrder')).toBe('desc');
+
+    await userEvent.type(screen.getByLabelText('Categoria'), 'cama');
+    await userEvent.click(screen.getByRole('button', { name: 'Buscar' }));
+    await waitFor(() => expect(calls.at(-1)?.searchParams.get('search')).toBe('cama'));
+  });
+
+  it('mostra que não há taxa quando a categoria não tem entregas, sem exibir 0%', async () => {
+    mockApi({
+      '/api/categories': () => ({
+        body: {
+          ...fixtures.categories,
+          data: [
+            {
+              ...fixtures.categories.data[0],
+              eligibleDeliveredOrders: 0,
+              lateDeliveredOrders: 0,
+              lateDeliveryRate: null,
+            },
+          ],
+        },
+      }),
+    });
+    renderApp('/categories');
+
+    expect(await screen.findByText(/sem entregas/)).toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+  });
+
+  it('explica o estado vazio e permite limpar a busca', async () => {
+    mockApi({
+      '/api/categories': (url) => ({
+        body: url.search.includes('search=zzz')
+          ? { ...fixtures.categories, data: [] }
+          : fixtures.categories,
+      }),
+    });
+    renderApp('/categories?search=zzz');
+
+    expect(await screen.findByText('Nenhuma categoria encontrada')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(await screen.findByText('cama_mesa_banho')).toBeInTheDocument();
+  });
+
+  it('mostra o erro da API e permite tentar de novo', async () => {
+    let fail = true;
+    mockApi({
+      '/api/categories': () => (fail ? { status: 500, body: {} } : { body: fixtures.categories }),
+    });
+    renderApp('/categories');
+
+    expect(await screen.findByText(/Não foi possível obter resposta da API/)).toBeInTheDocument();
+    fail = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByText('cama_mesa_banho')).toBeInTheDocument();
   });
 });
 

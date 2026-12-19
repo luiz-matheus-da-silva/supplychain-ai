@@ -152,6 +152,28 @@ export const sellers = {
   },
 };
 
+export const categories = {
+  data: [
+    {
+      categoryName: 'cama_mesa_banho',
+      categoryNameEnglish: 'bed_bath_table',
+      productCount: 2,
+      totalOrders: 4,
+      totalItems: 5,
+      totalItemRevenue: 660,
+      eligibleDeliveredOrders: 3,
+      lateDeliveredOrders: 2,
+      lateDeliveryRate: 66.67,
+    },
+  ],
+  pagination: pagination(),
+  metadata: {
+    period: { from: '2018-01-01', to: '2018-01-31', reference: 'order_purchase_timestamp' },
+    metricDefinitions: { lateDeliveryRate: 'Definição da taxa enviada pela API.' },
+    limitations: ['Limitação enviada pela API.'],
+  },
+};
+
 const sufficientSample = { status: 'sufficient', isSufficient: true, reasons: [] };
 
 export const deliveryReport = {

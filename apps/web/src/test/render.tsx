@@ -16,6 +16,7 @@ const DEFAULTS: Record<string, unknown> = {
   '/api/orders': fixtures.orders,
   [`/api/orders/${fixtures.ORDER_ID}`]: fixtures.orderDetail,
   '/api/products': fixtures.products,
+  '/api/categories': fixtures.categories,
   '/api/sellers': fixtures.sellers,
 };
 
