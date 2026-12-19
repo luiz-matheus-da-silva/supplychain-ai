@@ -181,6 +181,16 @@ describe('DemandAnalysisGraph', () => {
       expect(result.analysis).toBeNull();
     });
 
+    it('rejeita quantidade inventada, como pedidos por categoria que a aplicação nunca calculou', async () => {
+      const { graph, fakeChain } = setup();
+      fakeChain.invoke.mockResolvedValue(withText('A categoria cresceu 4314 pedidos.'));
+
+      const result = await graph.invoke({ request: demandRequest });
+
+      expect(result.status).toBe('failed');
+      expect(result.error).toMatch(/Quantidades fora dos números calculados: 4314 pedidos/);
+    });
+
     it('rejeita categoria que não estava nos dados', async () => {
       const { graph, fakeChain } = setup();
       fakeChain.invoke.mockResolvedValue(withText('A categoria brinquedos_jogos explodiu.'));

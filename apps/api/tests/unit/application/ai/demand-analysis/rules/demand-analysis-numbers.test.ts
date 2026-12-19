@@ -4,6 +4,7 @@ import {
   findDemandAnalysisProblems,
   findForecastLanguage,
   findUnknownCategories,
+  findUnsupportedQuantities,
   findUnsupportedDemandPercentages,
 } from '#src/application/ai/demand-analysis/rules/demand-analysis-numbers.js';
 import { buildDemandVariations } from '#src/application/ai/demand-analysis/rules/demand-variations.js';
@@ -103,6 +104,61 @@ describe('findUnsupportedDemandPercentages', () => {
     const analysis = analysisWith({ description: 'Uma categoria cresceu 412%.' });
 
     expect(findUnsupportedDemandPercentages(analysis, variations)).toEqual(['412%']);
+  });
+});
+
+describe('findUnsupportedQuantities', () => {
+  it('aceita contagens e valores calculados, com milhar, decimal e arredondamento', () => {
+    const analysis = analysisWith({
+      summary: 'Os itens foram de 240 para 360 itens, um aumento de 120 itens em 300 pedidos.',
+      description:
+        'A categoria cama_mesa_banho vendeu 200 itens contra 100 itens. A receita foi de R$ 36.000 contra R$ 24.000, ou R$ 36 mil.',
+    });
+
+    expect(findUnsupportedQuantities(analysis, variations)).toEqual([]);
+  });
+
+  it('rejeita pedidos por categoria que a aplicação nunca calculou', () => {
+    const analysis = analysisWith({
+      description: 'A categoria cama_mesa_banho teve um aumento de 4314 pedidos.',
+    });
+
+    expect(findUnsupportedQuantities(analysis, variations)).toEqual(['4314 pedidos']);
+  });
+
+  it('rejeita valor em reais inventado, no formato do milhar e em milhões', () => {
+    const analysis = analysisWith({
+      description: 'Um aumento de R$ 431.400 na receita, que chegou a R$ 5,6 milhões.',
+    });
+
+    expect(findUnsupportedQuantities(analysis, variations)).toEqual([
+      'R$ 431.400',
+      'R$ 5,6 milhões',
+    ]);
+  });
+
+  it('lê o milhar do pt-BR', () => {
+    const analysis = analysisWith({ summary: 'Foram 30.748 itens e 26.604 pedidos.' });
+
+    expect(findUnsupportedQuantities(analysis, variations)).toEqual([
+      '30.748 itens',
+      '26.604 pedidos',
+    ]);
+  });
+
+  it('aceita um inteiro escrito pela aplicação nas ressalvas entregues', () => {
+    const analysis = analysisWith({ summary: 'Foram 605 itens sem categoria.' });
+
+    expect(findUnsupportedQuantities(analysis, variations, [])).toEqual(['605 itens']);
+    expect(
+      findUnsupportedQuantities(analysis, variations, ['605 no período atual não têm categoria.']),
+    ).toEqual([]);
+  });
+
+  it('não confunde números sem unidade com contagem (ex.: a evidência com nomes de campo)', () => {
+    const analysis = analysisWith({ evidence: 'overall.itemsPerDay.change: 3,87 e 12345' });
+
+    expect(findUnsupportedQuantities(analysis, variations)).toEqual([]);
   });
 });
 

@@ -77,6 +77,128 @@ export function findUnsupportedDemandPercentages(
   );
 }
 
+// ---------------------------------------------------------------------------------------------
+// Quantidades e valores em reais
+// ---------------------------------------------------------------------------------------------
+
+/** Número seguido de "pedidos" ou "itens": "4.314 pedidos", "30748 itens", "120 novos itens". */
+const COUNT_PATTERN =
+  /(?<![\p{L}\p{N}_.,])(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?\s+(?:novos?\s+|a\s+mais\s+)?(pedidos?|itens?)(?![\p{L}\p{N}_])/giu;
+
+/** Valor em reais: "R$ 431.400", "R$ 3.592.705,86", "R$ 5,6 milhões". */
+const MONEY_PATTERN =
+  /R\$\s*(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)(?:\s*(milh[õo]es|milh[ãa]o|mil|mi|bi)(?![\p{L}]))?/giu;
+
+const SCALES: Record<string, number> = {
+  mil: 1_000,
+  mi: 1_000_000,
+  milhao: 1_000_000,
+  milhoes: 1_000_000,
+  bi: 1_000_000_000,
+};
+
+/** "30.748" (milhar) e "259,94" ou "259.94" (decimal) viram número. */
+function parseNumber(raw: string): number {
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(raw)) {
+    return Number(raw.replace(/\./g, '').replace(',', '.'));
+  }
+
+  return Number(raw.replace(',', '.'));
+}
+
+/** Contagens (pedidos e itens) que a aplicação calculou e entregou ao modelo. */
+function collectAllowedCounts(
+  variations: DemandVariations,
+  receivedLimitations: string[],
+): number[] {
+  const { overall, categories, current, comparison } = variations;
+  const allowed: number[] = [];
+
+  for (const variation of [overall.orders, overall.items]) {
+    allowed.push(variation.current, variation.comparison, Math.abs(variation.change));
+  }
+
+  allowed.push(current.orders, current.items, comparison.orders, comparison.items);
+
+  if (categories) {
+    allowed.push(categories.uncategorizedItems.current, categories.uncategorizedItems.comparison);
+
+    for (const move of [
+      ...categories.topGainers,
+      ...categories.topLosers,
+      ...categories.topShareShifts,
+    ]) {
+      allowed.push(move.currentItems, move.comparisonItems, Math.abs(move.change));
+    }
+  }
+
+  // Inteiros que a própria aplicação escreveu nas ressalvas ("605 no período atual").
+  for (const text of receivedLimitations) {
+    for (const match of text.matchAll(/\d{1,3}(?:\.\d{3})+|\d+/g)) {
+      allowed.push(parseNumber(match[0]));
+    }
+  }
+
+  return allowed;
+}
+
+/** Valores em reais calculados: receita e ticket médio, com a diferença em módulo. */
+function collectAllowedMoney(variations: DemandVariations): number[] {
+  const { overall, current, comparison } = variations;
+  const allowed = [overall.revenue, overall.averageTicket].flatMap((variation) =>
+    variation ? [variation.current, variation.comparison, Math.abs(variation.change)] : [],
+  );
+
+  allowed.push(current.revenue, comparison.revenue);
+  if (current.averageTicket !== null) allowed.push(current.averageTicket);
+  if (comparison.averageTicket !== null) allowed.push(comparison.averageTicket);
+
+  return allowed;
+}
+
+/** Texto sem acento e em minúsculas, para casar "milhões" com "milhoes". */
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * Contagens de pedidos/itens e valores em reais citados no texto que a aplicação não calculou.
+ *
+ * Só conferimos números colados à sua unidade ("4.314 pedidos", "R$ 431.400"): é onde o modelo
+ * inventa (a execução real escreveu, por categoria, pedidos e receita que nunca recebeu). Contagens
+ * pedem valor exato; dinheiro aceita o arredondamento de quem escreve "R$ 5,6 milhões".
+ */
+export function findUnsupportedQuantities(
+  analysis: DemandAnalysis,
+  variations: DemandVariations,
+  receivedLimitations: string[] = variations.limitations,
+): string[] {
+  const counts = collectAllowedCounts(variations, receivedLimitations);
+  const money = collectAllowedMoney(variations);
+  const unsupported = new Set<string>();
+
+  for (const text of collectAnalysisTexts(analysis)) {
+    for (const match of text.matchAll(COUNT_PATTERN)) {
+      const value = parseNumber(match[1] ?? '');
+
+      if (!counts.some((candidate) => Math.abs(candidate - value) <= 0.5)) {
+        unsupported.add(`${match[1]} ${match[2]?.toLowerCase()}`);
+      }
+    }
+
+    for (const match of text.matchAll(MONEY_PATTERN)) {
+      const scale = match[2] ? (SCALES[plain(match[2])] ?? 1) : 1;
+      const value = parseNumber(match[1] ?? '') * scale;
+      // Quem escreve "R$ 5,6 milhões" arredondou: aceita até meio décimo da unidade usada.
+      const tolerance = scale > 1 ? scale * 0.05 : 1;
+
+      if (!money.some((candidate) => Math.abs(candidate - value) <= tolerance)) {
+        unsupported.add(match[0].trim());
+      }
+    }
+  }
+
+  return [...unsupported];
+}
+
 /**
  * Nomes de categoria no formato do dataset: palavras ligadas por "_". O padrão entende letras
  * acentuadas: o modelo escreve "beleza_saúde" e, com um `\b` ASCII, a conferência veria só o
@@ -226,6 +348,11 @@ export function findDemandAnalysisProblems(
   const percentages = findUnsupportedDemandPercentages(analysis, variations, receivedLimitations);
   if (percentages.length > 0) {
     problems.push(`Percentuais fora dos números calculados: ${percentages.join(', ')}.`);
+  }
+
+  const quantities = findUnsupportedQuantities(analysis, variations, receivedLimitations);
+  if (quantities.length > 0) {
+    problems.push(`Quantidades fora dos números calculados: ${quantities.join(', ')}.`);
   }
 
   const categories = findUnknownCategories(analysis, variations, scopeCategory);
