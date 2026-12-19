@@ -36,7 +36,7 @@ mantendo um **estado** compartilhado entre elas.
 11. [11 - Política de fallback](11-politica-de-fallback.md)
 12. [12 - Recortes geográficos na análise de entregas](12-plano-recortes-geograficos.md)
 13. [13 - Seller Intelligence com comparação, notas e tendência](13-plano-seller-intelligence.md) _(implementado)_
-14. [14 - Demand Intelligence: comparação de demanda entre dois períodos](14-plano-demand-intelligence.md) _(planejado)_
+14. [14 - Demand Intelligence: comparação de demanda entre dois períodos](14-plano-demand-intelligence.md) _(implementado)_
 
 ---
 

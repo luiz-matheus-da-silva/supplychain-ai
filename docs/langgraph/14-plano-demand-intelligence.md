@@ -1,13 +1,12 @@
 # 14 - Demand Intelligence: comparação de demanda entre dois períodos
 
-> **Estado: planejado, ainda não implementado.** Segue o roteiro "como pensar antes de criar um
-> grafo": objetivo, entradas, saídas, State, nós, decisões, falhas, testes. Ao implementar, os
-> desvios e as medições entram no fim do capítulo, como nos capítulos
-> [12](12-plano-recortes-geograficos.md) e [13](13-plano-seller-intelligence.md).
+> **Estado: implementado.** O capítulo nasceu como plano (roteiro "como pensar antes de criar um
+> grafo": objetivo, entradas, saídas, State, nós, decisões, falhas, testes) e foi seguido, com os
+> desvios, as medições e a execução real registrados em
+> [Como ficou](#como-ficou-e-o-que-mudou-em-relação-ao-plano), no fim do capítulo.
 >
 > Requisito de origem: **RF-014** (Should) e a seção 8.3 da especificação
-> ([07 - Workflows de IA](../especificacao/07-workflows-de-ia.md)). Hoje a aba **Demand
-> Intelligence** da tela AI Insights mostra "Planejado" e nenhuma análise é executada ou simulada.
+> ([07 - Workflows de IA](../especificacao/07-workflows-de-ia.md)).
 
 ## Por que fazer
 
@@ -479,6 +478,97 @@ inspeção, como os outros dois.
 | Contexto do modelo estourar (73 categorias)                         | só `TOP_MOVERS` por lado vai ao prompt; contexto já em 8192                                                  |
 | Divergência com a tela de categorias                                | mesma definição de demanda (seção 3) e teste de integração que confere contra `PostgresCategoriesRepository` |
 | Leitor entender "queda" como erro                                   | selo de contexto e texto neutro: variação de demanda não é alerta                                            |
+
+## Como ficou e o que mudou em relação ao plano
+
+Os sete passos foram feitos nesta ordem, um commit por passo (mais duas correções vindas da
+execução real, descritas abaixo). Tudo o que o plano chamava de "código" ficou em código: o modelo
+só recebe `variations` pronto e nenhuma variação sai dele.
+
+### Desvios do plano
+
+| Plano                                     | Como ficou                                                                                                                                  | Por quê                                                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Duas consultas: totais e breakdown        | totais **por mês** (`getMonthRows`, que também alimenta a série do gráfico) e breakdown por categoria (`getCategoryRows`)                   | a série mensal sai de graça da consulta de totais; os totais do período são somados em código a partir das linhas por mês                         |
+| Ranking só com ganhos e perdas            | `topShareShifts` (maiores mudanças de participação) também é calculado, e o prompt o recebe                                                 | a tabela "Mudança de mix" da tela e o passo 3 da tarefa do modelo precisam dele                                                                   |
+| Validação dos períodos só na borda HTTP   | `validateDemandPeriods` é uma função pura usada **pelo schema HTTP e pelo schema da aplicação**; a tela repete as regras (`periodProblems`) | as três camadas nunca divergem e o botão fica desabilitado antes de a API recusar com 400                                                         |
+| Seletor de categoria                      | `SelectFilter` alimentado por `GET /api/categories?limit=100&sortBy=categoryName` (os 73 nomes cabem numa página)                           | reaproveita o endpoint existente, sem rota nova só para a lista                                                                                   |
+| Mês parcial "em traço" no gráfico         | mês parcial aparece com o **ponto vazado** e "(mês parcial)" no tooltip e na tabela alternativa                                             | o Recharts não tem traço por segmento sem desenhar uma linha à parte; o ponto vazado diz a mesma coisa sem custo de complexidade                  |
+| Conferir percentual, categoria e previsão | os percentuais das **ressalvas que a aplicação entregou** ao modelo também são aceitos, e categoria é comparada **sem acento**              | achados da execução real (ver abaixo): o modelo copiou "1,2%" de uma ressalva e escreveu "beleza_saúde"; ambos eram falsos positivos do validador |
+
+### Desempenho (histórico completo, 99 mil pedidos)
+
+- `getMonthRows` (dois semestres): **~90 ms**. `getCategoryRows`: **~45 ms**. Somadas, ~135 ms,
+  abaixo da meta de 300 ms; **nenhum índice novo** e **nenhum `jit = off`** foi necessário (o
+  planner não estimou custo que ligasse o JIT, ao contrário do capítulo 13).
+- Só contagens e somas saem do banco; variação, ranking, participação, mix, contexto e série são
+  código puro.
+- O custo dominante é o modelo (de 40 s a mais de 2 min), não o banco.
+
+### Testes
+
+- Regra pura: variação (base zero → `null`), direção com limiar, ranking e desempate, `new`/`gone`,
+  `shareOfTotalChange`, mix, `sameSeason`, `durationMismatch`, cobertura e os períodos.
+- Repositório em PostgreSQL real, incluindo pedido com duas categorias (conta uma vez em cada).
+- Grafo: insuficiente não chama o modelo nem a consulta por categoria; categoria filtrada pula o
+  breakdown; retry e degradação por percentual inventado, categoria falsa e tom de previsão.
+- Validadores: cada padrão de previsão, negações legítimas, nomes de categoria com acento.
+- Caso de uso e rota: 400 (sete formas de corpo inválido), 404 `CATEGORY_NOT_FOUND`, 503, 200
+  completo, 200 degradado, 500; OpenAPI conferido contra a resposta.
+- Web: atalhos dos períodos, sobreposição bloqueando o botão, KPIs com sinal, selos de contexto,
+  categoria nova, estados insuficiente, degradado e categoria única, tabela alternativa.
+- Suítes ao fim do trabalho: API 401 testes e web 74, com `tsc` limpo nos dois.
+
+### Execução real com o Ollama (`qwen2.5vl:7b`, contexto 8192)
+
+1º semestre de 2018 contra o de 2017, todas as categorias (181 dias cada):
+
+| Indicador    | Atual (2018)    | Comparação (2017) | Variação                   |
+| ------------ | --------------- | ----------------- | -------------------------- |
+| Pedidos      | 41.029          | 14.425            | +184,43%                   |
+| Itens        | 47.050          | 16.302            | +188,61%                   |
+| Receita      | R$ 5.633.166,20 | R$ 2.040.460,34   | +176,07%                   |
+| Ticket médio | R$ 137,30       | R$ 141,45         | −2,93%                     |
+| Cobertura    | 100% dos dias   | 97,79% dos dias   | `sameSeason`, sem mismatch |
+
+57 categorias entraram no ranking; as 3 maiores concentram 29,49% do movimento. Maiores ganhos:
+`relogios_presentes` (+470,25%), `informatica_acessorios` (+275,68%), `beleza_saude` (+259,5%).
+
+Três execuções analisadas (houve uma anterior, de 111 s, que também degradou, mas cujo log não foi
+capturado), e o que cada uma ensinou:
+
+1. **Degradou (128 s)**: o validador reprovou duas vezes. `1,2%` era um percentual escrito pela
+   própria aplicação numa ressalva e copiado pelo modelo; `beleza_sa` e `tica_acessorios` eram
+   `beleza_saúde` e `informática_acessorios` (categorias reais, com acento) cortados por um `\b`
+   ASCII. Corrigido: ressalvas entregues entram nos percentuais aceitos, e a categoria é lida inteira
+   e comparada sem acento.
+2. **Degradou (152 s)**: o modelo entrou num **laço de repetição** no `summary` ("itens por receita
+   por pedido por pedido…") até estourar o limite de tokens, e o JSON saiu truncado. O fallback
+   funcionou como projetado: HTTP 200, `degraded`, `analysis: null` e `variations` mantido, com a
+   tela mostrando todos os números e gráficos. Mitigação no prompt: resumo de até 3 frases, sem
+   indicadores derivados e com "se estiver repetindo, pare".
+3. **Completou (42 s)**, sem degradar, com a direção (`growth`), os percentuais e as categorias
+   corretos, e sem tom de previsão.
+
+**Limitação conhecida, registrada em vez de escondida:** nessa execução completa, dois achados
+trazem **quantidades inventadas** ("aumento de 4314 pedidos", "R$ 431.400 na receita" por
+categoria, que a aplicação não calculou). O validador não as pega porque, por decisão do plano,
+só confere **percentuais, categorias e tom de previsão**: quantidades e valores são citados de
+formas demais para uma regra confiável. A tela nunca depende desse texto: os KPIs, o gráfico de
+ganhos e perdas e a tabela alternativa vêm da aplicação, e o texto do modelo é rotulado como
+"interpretação feita pelo modelo local". Um validador de quantidades só vale a pena com um modelo
+mais forte ou se o erro persistir na prática.
+
+Também confirmado: categoria inexistente devolve `404 CATEGORY_NOT_FOUND`; períodos sobrepostos ou
+curtos demais devolvem `400 INVALID_BODY`; amostra insuficiente não chama o modelo e traz
+`variations: null`.
+
+### Pendências assumidas
+
+- **Conferência visual** da tela em 1280 e 390 px, nos dois temas: não foi feita em navegador; a
+  tela foi validada por testes com a API simulada e pelo `tsc`. Vale uma olhada manual.
+- Um validador de **quantidades** (ver acima) e o de **sentido** (como no capítulo 13) ficam para
+  a Etapa 2.
 
 ## Etapa 2 (só depois, fora deste plano)
 

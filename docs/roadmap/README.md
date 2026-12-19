@@ -24,7 +24,7 @@ executando análises com métricas reais, evidências e fallback.
 | 04     | Frontend e dashboard operacional            | Concluída                      |
 | 05     | Delivery Intelligence (MVP)                 | Concluída (persistência na 06) |
 | 06     | Seller Intelligence e histórico de análises | Não iniciada                   |
-| 07     | Demand Intelligence, testes e finalização   | Não iniciada                   |
+| 07     | Demand Intelligence, testes e finalização   | Em andamento (Demand pronto)   |
 
 ## Definition of Done global (vale para toda Sprint)
 
@@ -220,8 +220,7 @@ executando análises com métricas reais, evidências e fallback.
       ser `lateDeliveryRate` ou `onTimeDeliveryRate`; divergência é retentada e depois degrada.
 - [ ] Persistir resultados da análise. **Movido para a Sprint 06**, que já cria `ai_analyses` e
       `workflow_executions` e o histórico; fazer aqui duplicaria o trabalho.
-- [x] Área **AI Insights** no frontend executando e exibindo a análise (Delivery e Seller;
-      Demand segue como planejado).
+- [x] Área **AI Insights** no frontend executando e exibindo a análise (Delivery, Seller e Demand).
 - [x] Testes de Conditional Edges e dos cenários de fallback.
 
 ### Etapa 1 - Recortes geográficos na Delivery Intelligence (concluída)
@@ -328,26 +327,44 @@ Etapa 2, só depois: texto dos comentários e laço de investigação.
 > **Plano detalhado** (State, nós, regras, falhas, tela, testes e passos) em
 > [`docs/langgraph/14-plano-demand-intelligence.md`](../langgraph/14-plano-demand-intelligence.md).
 
-- [ ] Comparação de volume histórico de pedidos entre dois períodos.
-- [ ] Filtros por categoria.
-- [ ] Ranking das categorias que mais ganharam e perderam volume, com a parcela da variação total
+- [x] Comparação de volume histórico de pedidos entre dois períodos.
+- [x] Filtros por categoria.
+- [x] Ranking das categorias que mais ganharam e perderam volume, com a parcela da variação total
       que cada uma explica, e aviso de sazonalidade, duração e cobertura (tudo em código).
-- [ ] Validador de tom de previsão na resposta do modelo (RF-014).
-- [ ] Variação percentual calculada em código (nunca pelo LLM).
-- [ ] Interpretação pelo LLM com relatório estruturado, sem tom de previsão futura.
+- [x] Validador de tom de previsão na resposta do modelo (RF-014).
+- [x] Variação percentual calculada em código (nunca pelo LLM).
+- [x] Interpretação pelo LLM com relatório estruturado, sem tom de previsão futura.
 - [ ] Completar testes unitários, de integração, de API e de workflows.
 - [ ] Validar fallbacks, limites, logs e proteção de segredos.
-- [ ] Inspeção dos grafos (Studio) e exemplos de execução registrados.
+- [ ] Inspeção dos grafos (Studio) e exemplos de execução registrados (parcial: o grafo de demanda
+      está em `langgraph.json` e a execução real está no capítulo 14; falta abrir o Studio).
 - [ ] README final, diagrama arquitetural, screenshots e instruções de instalação.
-- [ ] OpenAPI e limitações documentadas.
+- [ ] OpenAPI e limitações documentadas (parcial: a demanda está no OpenAPI e no capítulo 14).
 - [ ] Revisão do repositório: sem segredos nem dados indevidos.
 - [ ] Teste de instalação limpa: banco, importação, API, frontend e uma análise.
 
+### Etapa 1 - Demand Intelligence (concluída)
+
+Comparação de dois períodos explícitos, com ranking por categoria, sem previsão. Plano, desvios,
+medições e a execução real em
+[`docs/langgraph/14-plano-demand-intelligence.md`](../langgraph/14-plano-demand-intelligence.md).
+
+- [x] Regras puras (`demand-variations`, `demand-periods`, sufficiência, contexto) e tipos.
+- [x] `PostgresDemandInsightsRepository` testado em PostgreSQL real (~135 ms no histórico completo).
+- [x] Grafo com Conditional Edges (insuficiente, categoria única, completo), caso de uso e rota
+      `POST /api/ai/demand-analysis` (400, 404, 503, degradado), registrado no Studio.
+- [x] Prompt e conferência pós-resposta (percentuais, categorias e tom de previsão).
+- [x] OpenAPI com teste de contrato.
+- [x] Aba Demand Intelligence na tela AI Insights (KPIs com variação, série, ganhos e perdas, mix).
+- [x] Execução real com o Ollama documentada, incluindo degradação por laço de repetição.
+- [ ] Conferência visual da tela em 1280 e 390 px, nos dois temas.
+- [ ] Validador de **quantidades** do texto do modelo (Etapa 2).
+
 ### Critérios de aceite
 
-- [ ] Demand Intelligence compara períodos explícitos e mostra evidências.
-- [ ] Variações calculadas fora do LLM e não apresentadas como previsão.
-- [ ] Os três workflows possuem schemas e testes.
+- [x] Demand Intelligence compara períodos explícitos e mostra evidências.
+- [x] Variações calculadas fora do LLM e não apresentadas como previsão.
+- [x] Os três workflows possuem schemas e testes.
 - [ ] Suíte automatizada passa em ambiente documentado.
 - [ ] Instalação limpa funciona de ponta a ponta.
 - [ ] README, OpenAPI, diagrama e limitações documentados.
