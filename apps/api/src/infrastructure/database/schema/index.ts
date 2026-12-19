@@ -8,3 +8,5 @@ export * from './payments.js';
 export * from './reviews.js';
 export * from './geolocation.js';
 export * from './dataset-imports.js';
+export * from './workflow-executions.js';
+export * from './ai-analyses.js';

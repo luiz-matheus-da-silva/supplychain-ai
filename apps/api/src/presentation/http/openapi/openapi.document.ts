@@ -1,5 +1,6 @@
 import { z, type ZodType } from 'zod';
 
+import { analysesQuerySchema } from '../schemas/analyses-query.schema.js';
 import { analyticsQuerySchema } from '../schemas/analytics-query.schema.js';
 import { demandAnalysisBodySchema } from '../schemas/demand-analysis-body.schema.js';
 import { deliveryAnalysisBodySchema } from '../schemas/delivery-analysis-body.schema.js';
@@ -214,6 +215,38 @@ export const openApiDocument = {
             },
           }),
           400: errorResponse('Parâmetros inválidos.'),
+        },
+      },
+    },
+    '/api/ai/analyses': {
+      get: {
+        tags: ['AI'],
+        summary: 'Lista as análises de IA já executadas',
+        description:
+          'Histórico das execuções dos três workflows, da mais recente para a mais antiga. Traz ' +
+          'status, duração, modelo, o resumo do modelo (quando houve) e uma mensagem de erro ' +
+          'controlada. O relatório completo está em `/api/ai/analyses/{id}`.',
+        parameters: queryParameters(analysesQuerySchema),
+        responses: {
+          200: jsonResponse('Execuções paginadas.', paginated('AnalysisSummary')),
+          400: errorResponse('Parâmetros inválidos.'),
+        },
+      },
+    },
+    '/api/ai/analyses/{id}': {
+      get: {
+        tags: ['AI'],
+        summary: 'Abre uma análise anterior',
+        description:
+          'Devolve o pedido e o relatório completo exatamente como a execução o devolveu na ' +
+          'época (métricas, evidências e interpretação).',
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        ],
+        responses: {
+          200: jsonResponse('A execução e o seu relatório.', ref('AnalysisDetail')),
+          400: errorResponse('Identificador inválido.'),
+          404: errorResponse('Análise não encontrada.'),
         },
       },
     },
@@ -549,6 +582,58 @@ export const openApiDocument = {
             'mas metrics e sufficiency continuam válidas.',
         },
       }),
+      AnalysisSummary: object({
+        id: { type: 'string', format: 'uuid' },
+        workflow: { type: 'string', enum: ['delivery', 'seller', 'demand'] },
+        status: {
+          type: 'string',
+          enum: ['completed', 'degraded', 'insufficient_data', 'failed'],
+          description:
+            'degraded: o modelo falhou e os números valem. insufficient_data: a amostra não ' +
+            'bastou e o modelo não foi chamado. failed: erro inesperado.',
+        },
+        startedAt: { type: 'string', format: 'date-time' },
+        finishedAt: { type: 'string', format: 'date-time' },
+        durationMs: number,
+        model: nullableString,
+        errorMessage: {
+          ...nullableString,
+          description:
+            'Mensagem controlada e segura; o detalhe técnico fica só no log do servidor.',
+        },
+        summary: { ...nullableString, description: 'Resumo escrito pelo modelo, se houve.' },
+      }),
+      AnalysisDetail: {
+        type: 'object',
+        required: ['id', 'workflow', 'status', 'request', 'result'],
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          workflow: { type: 'string', enum: ['delivery', 'seller', 'demand'] },
+          status: {
+            type: 'string',
+            enum: ['completed', 'degraded', 'insufficient_data', 'failed'],
+          },
+          startedAt: { type: 'string', format: 'date-time' },
+          finishedAt: { type: 'string', format: 'date-time' },
+          durationMs: number,
+          model: nullableString,
+          errorMessage: nullableString,
+          summary: nullableString,
+          request: {
+            type: 'object',
+            additionalProperties: true,
+            description: 'Filtros e períodos pedidos.',
+          },
+          result: {
+            type: 'object',
+            nullable: true,
+            additionalProperties: true,
+            description:
+              'O relatório do workflow (DeliveryAnalysisReport, SellerAnalysisReport ou ' +
+              'DemandAnalysisReport). Null em execuções failed.',
+          },
+        },
+      },
       DemandPeriodTotals: object({
         from: { type: 'string', description: 'Primeiro dia, inclusivo (YYYY-MM-DD).' },
         to: { type: 'string', description: 'Último dia, inclusivo (YYYY-MM-DD).' },

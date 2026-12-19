@@ -20,6 +20,8 @@ const TABLES = [
   'category_translation',
   'geolocation',
   'dataset_imports',
+  'ai_analyses',
+  'workflow_executions',
 ];
 
 /**
