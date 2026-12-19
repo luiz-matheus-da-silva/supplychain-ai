@@ -1,5 +1,6 @@
 import { InvalidSellerAnalysisOutputError } from '../../errors.js';
 import type { SellerAnalysisChain } from '../../ports/seller-analysis-chain.port.js';
+import { findUnsupportedSellerPercentages } from '../rules/seller-analysis-numbers.js';
 import type { SellerAnalysisStateType } from '../seller-analysis.state.js';
 
 const MAX_ATTEMPTS = 2;
@@ -35,6 +36,18 @@ export function createAnalyzeSellerMetricsNode(chain: SellerAnalysisChain) {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
         const analysis = await chain.invoke(input);
+
+        // O prompt pede que o modelo copie os números; aqui a regra é conferida em código.
+        const unsupported = findUnsupportedSellerPercentages(
+          analysis,
+          state.metrics,
+          state.insights,
+        );
+        if (unsupported.length > 0) {
+          throw new InvalidSellerAnalysisOutputError(
+            `Percentuais fora dos indicadores calculados: ${unsupported.join(', ')}.`,
+          );
+        }
 
         return { analysis, status: 'completed' as const };
       } catch (error) {

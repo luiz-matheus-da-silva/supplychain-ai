@@ -91,6 +91,12 @@ describe('SellerAnalysisGraph', () => {
 
   it('analisa amostra limitada, mantendo as ressalvas no State', async () => {
     const { graph, fakeChain } = setup(smallSellerMetrics);
+    // O texto precisa citar a taxa DESTE vendedor (11,11%), senão o validador de percentuais barra.
+    fakeChain.invoke.mockResolvedValue({
+      ...sellerAnalysis,
+      findings: [{ title: 't', description: 'd', evidence: '2 atrasos (11,11%).' }],
+      recommendations: [{ priority: 'low', action: 'a', rationale: 'Taxa de 11,11%.' }],
+    });
 
     const result = await graph.invoke({ request: sellerRequest });
 
@@ -211,5 +217,27 @@ describe('SellerAnalysisGraph', () => {
 
     await expect(graph.invoke({ request: sellerRequest })).rejects.toThrow('connection refused');
     expect(fakeChain.invoke).not.toHaveBeenCalled();
+  });
+
+  it('trata percentual inventado como saída inválida, tenta de novo e conclui se o 2º passa', async () => {
+    const { graph, fakeChain } = setup();
+    fakeChain.invoke
+      .mockResolvedValueOnce({ ...sellerAnalysis, summary: 'Atraso de 77%.' })
+      .mockResolvedValueOnce(sellerAnalysis);
+
+    const result = await graph.invoke({ request: sellerRequest });
+
+    expect(fakeChain.invoke).toHaveBeenCalledTimes(2);
+    expect(result.status).toBe('completed');
+  });
+
+  it('degrada quando o modelo insiste em percentual fora dos indicadores', async () => {
+    const { graph, fakeChain } = setup();
+    fakeChain.invoke.mockResolvedValue({ ...sellerAnalysis, summary: 'Atraso de 77%.' });
+
+    const result = await graph.invoke({ request: sellerRequest });
+
+    expect(result.status).toBe('failed');
+    expect(result.error).toContain('77%');
   });
 });

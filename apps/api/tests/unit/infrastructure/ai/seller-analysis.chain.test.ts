@@ -50,7 +50,9 @@ describe('createSellerAnalysisChain', () => {
     const messages = receivedPrompts[0]?.toChatMessages() ?? [];
     expect(messages.map((message) => message.getType())).toEqual(['system', 'human']);
     expect(messages[1]?.content).toContain(input.metrics);
+    expect(messages[1]?.content).toContain(input.insights);
     expect(messages[1]?.content).toContain(input.limitations);
+    expect(messages[1]?.content).not.toContain('{insights}');
     expect(messages[1]?.content).not.toContain('{metrics}');
     expect(messages[1]?.content).not.toContain('{limitations}');
   });
