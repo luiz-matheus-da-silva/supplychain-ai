@@ -6,6 +6,7 @@ import { buildApp } from '#src/presentation/http/app.js';
 import {
   createFakeOrdersRepository,
   createFakeProductsRepository,
+  createFakeCategoriesRepository,
   createFakeSellersRepository,
   createFakeStatsRepository,
 } from '../../../support/fakes/fake-repositories.js';
@@ -19,16 +20,18 @@ function setup() {
   const orders = createFakeOrdersRepository();
   const products = createFakeProductsRepository();
   const sellers = createFakeSellersRepository();
+  const categories = createFakeCategoriesRepository();
   const stats = createFakeStatsRepository();
 
   const app = buildApp({
     ordersRepository: orders.repository,
     productsRepository: products.repository,
     sellersRepository: sellers.repository,
+    categoriesRepository: categories.repository,
     analyticsRepository: stats.repository,
   });
 
-  return { app, orders, products, sellers, stats };
+  return { app, orders, products, sellers, categories, stats };
 }
 
 let app: FastifyInstance;
@@ -184,6 +187,48 @@ describe('GET /api/sellers', () => {
     expect(response.statusCode).toBe(400);
     expect(response.json().error.code).toBe('INVALID_QUERY');
   });
+});
+
+describe('GET /api/categories', () => {
+  it('repassa busca, período e ordenação e inclui metadados', async () => {
+    const ctx = setup();
+    app = ctx.app;
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/categories?search=casa&from=2018-01-01&to=2018-01-31&sortBy=totalOrders&sortOrder=desc',
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(ctx.categories.list).toHaveBeenCalledWith({
+      page: 1,
+      limit: 20,
+      from: new Date('2018-01-01T00:00:00.000Z'),
+      to: new Date('2018-02-01T00:00:00.000Z'),
+      search: 'casa',
+      sortBy: 'totalOrders',
+      sortOrder: 'desc',
+    });
+    expect(response.json().metadata.period).toEqual({
+      from: '2018-01-01',
+      to: '2018-01-31',
+      reference: 'order_purchase_timestamp',
+    });
+    expect(response.json().metadata.limitations).toEqual(expect.any(Array));
+  });
+
+  it.each(['sortBy=nome', 'from=ontem', 'from=2018-02-01&to=2018-01-01'])(
+    'responde 400 para %s',
+    async (query) => {
+      const ctx = setup();
+      app = ctx.app;
+
+      const response = await app.inject({ method: 'GET', url: `/api/categories?${query}` });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json().error.code).toBe('INVALID_QUERY');
+    },
+  );
 });
 
 describe('endpoints de analytics', () => {

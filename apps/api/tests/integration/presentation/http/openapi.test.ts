@@ -5,6 +5,7 @@ import { buildApp } from '#src/presentation/http/app.js';
 import { openApiDocument } from '#src/presentation/http/openapi/openapi.document.js';
 
 import {
+  createFakeCategoriesRepository,
   createFakeOrdersRepository,
   createFakeProductsRepository,
   createFakeSellersRepository,
@@ -22,6 +23,7 @@ function buildTestApp() {
     ordersRepository: createFakeOrdersRepository().repository,
     productsRepository: createFakeProductsRepository().repository,
     sellersRepository: createFakeSellersRepository().repository,
+    categoriesRepository: createFakeCategoriesRepository().repository,
     analyticsRepository: createFakeStatsRepository().repository,
   });
 

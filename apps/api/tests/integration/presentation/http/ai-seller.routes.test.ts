@@ -113,7 +113,11 @@ describe('POST /api/ai/seller-analysis', () => {
     const execute = vi.fn<SellerAnalysisRunner['execute']>();
     await buildTestApp(execute);
 
-    const response = await app.inject({ method: 'POST', url: '/api/ai/seller-analysis', payload });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/ai/seller-analysis',
+      ...(payload !== undefined && { payload }),
+    });
 
     expect(response.statusCode).toBe(400);
     expect(response.json().error.code).toBe('INVALID_BODY');

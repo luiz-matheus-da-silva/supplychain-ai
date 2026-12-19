@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { pool } from '#src/infrastructure/database/connection.js';
+import { PostgresCategoriesRepository } from '#src/infrastructure/categories/repositories/postgres-categories.repository.js';
 import { PostgresOrdersRepository } from '#src/infrastructure/orders/repositories/postgres-orders.repository.js';
 import { PostgresProductsRepository } from '#src/infrastructure/products/repositories/postgres-products.repository.js';
 import { PostgresSellersRepository } from '#src/infrastructure/sellers/repositories/postgres-sellers.repository.js';
@@ -15,6 +16,7 @@ describe.skipIf(!databaseAvailable)('listagens (PostgreSQL)', () => {
   const orders = new PostgresOrdersRepository();
   const sellers = new PostgresSellersRepository();
   const products = new PostgresProductsRepository();
+  const categories = new PostgresCategoriesRepository();
 
   beforeEach(async () => {
     await resetTestDatabase(pool);
@@ -85,6 +87,59 @@ describe.skipIf(!databaseAvailable)('listagens (PostgreSQL)', () => {
       const orderA = result.data.find((order) => order.orderId === 'A');
 
       expect(orderA).toMatchObject({ itemCount: 2, totalItemValue: 150, totalFreight: 15 });
+    });
+  });
+
+  describe('categorias', () => {
+    it('conta pedidos distintos por categoria, sem multiplicar por itens', async () => {
+      await pool.query(
+        `INSERT INTO category_translation (product_category_name, product_category_name_english)
+         VALUES ('cama_mesa_banho', 'bed_bath_table')`,
+      );
+
+      const result = await categories.list({ page: 1, limit: 20, ...JANUARY_2018 });
+
+      // Janeiro: pedidos A (2 itens), B, C e F. E e D ficam fora do período.
+      expect(result.data).toEqual([
+        {
+          categoryName: 'cama_mesa_banho',
+          categoryNameEnglish: 'bed_bath_table',
+          productCount: 2,
+          totalOrders: 4,
+          totalItems: 5,
+          totalItemRevenue: 660,
+          // C não foi entregue; B e F chegaram depois do prometido.
+          eligibleDeliveredOrders: 3,
+          lateDeliveredOrders: 2,
+          lateDeliveryRate: 66.67,
+        },
+      ]);
+      expect(result.pagination.totalItems).toBe(1);
+    });
+
+    it('devolve taxa nula quando não há entregas elegíveis e filtra pela tradução', async () => {
+      await pool.query(
+        `INSERT INTO category_translation (product_category_name, product_category_name_english)
+         VALUES ('cama_mesa_banho', 'bed_bath_table')`,
+      );
+
+      const empty = await categories.list({
+        page: 1,
+        limit: 20,
+        from: new Date('2019-01-01T00:00:00.000Z'),
+        to: new Date('2019-02-01T00:00:00.000Z'),
+        search: 'bed_bath',
+      });
+
+      expect(empty.data[0]).toMatchObject({
+        totalOrders: 0,
+        totalItemRevenue: 0,
+        lateDeliveryRate: null,
+      });
+
+      const none = await categories.list({ page: 1, limit: 20, search: 'inexistente' });
+      expect(none.data).toEqual([]);
+      expect(none.pagination.totalItems).toBe(0);
     });
   });
 

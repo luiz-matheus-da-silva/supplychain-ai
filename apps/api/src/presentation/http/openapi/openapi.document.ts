@@ -3,6 +3,7 @@ import { z, type ZodType } from 'zod';
 import { analyticsQuerySchema } from '../schemas/analytics-query.schema.js';
 import { deliveryAnalysisBodySchema } from '../schemas/delivery-analysis-body.schema.js';
 import { orderParamsSchema, ordersQuerySchema } from '../schemas/orders-query.schema.js';
+import { categoriesQuerySchema } from '../schemas/categories-query.schema.js';
 import { productsQuerySchema } from '../schemas/products-query.schema.js';
 import { sellerAnalysisBodySchema } from '../schemas/seller-analysis-body.schema.js';
 import { sellersQuerySchema } from '../schemas/sellers-query.schema.js';
@@ -175,6 +176,26 @@ export const openApiDocument = {
         },
       },
     },
+    '/api/categories': {
+      get: {
+        tags: ['Products'],
+        summary: 'Lista categorias com indicadores (paginada)',
+        description:
+          'Indicadores por categoria no período, com `metadata` de definições e limitações ' +
+          '(um pedido com itens de várias categorias conta em cada uma).',
+        parameters: queryParameters(categoriesQuerySchema),
+        responses: {
+          200: jsonResponse('Página de categorias.', {
+            ...paginated('CategoryListItem'),
+            properties: {
+              ...(paginated('CategoryListItem').properties as Record<string, JsonSchema>),
+              metadata: { type: 'object', additionalProperties: true },
+            },
+          }),
+          400: errorResponse('Parâmetros inválidos.'),
+        },
+      },
+    },
     '/api/sellers': {
       get: {
         tags: ['Sellers'],
@@ -302,6 +323,17 @@ export const openApiDocument = {
         lengthCm: nullableNumber,
         heightCm: nullableNumber,
         widthCm: nullableNumber,
+      }),
+      CategoryListItem: object({
+        categoryName: { type: 'string' },
+        categoryNameEnglish: nullableString,
+        productCount: number,
+        totalOrders: number,
+        totalItems: number,
+        totalItemRevenue: number,
+        eligibleDeliveredOrders: number,
+        lateDeliveredOrders: number,
+        lateDeliveryRate: nullableNumber,
       }),
       SellerListItem: object({
         sellerId: { type: 'string' },
