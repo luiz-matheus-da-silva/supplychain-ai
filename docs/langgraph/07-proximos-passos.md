@@ -55,8 +55,8 @@ complexidade apenas quando um problema concreto exigir**. Um grafo linear com
 dois nós bem testados é melhor que um agente complicado sem métricas de
 qualidade.
 
-O primeiro passo concreto de evolução está planejado em
-[12 - Plano: recortes geográficos](12-plano-recortes-geograficos.md): dar ao modelo
-comparações calculadas em código, antes de pensar em agentes com ferramentas.
+O primeiro passo concreto de evolução já foi feito em
+[12 - Recortes geográficos](12-plano-recortes-geograficos.md): dar ao modelo comparações
+calculadas em código, antes de pensar em agentes com ferramentas.
 
 Voltar ao [índice](README.md).

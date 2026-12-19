@@ -34,7 +34,7 @@ mantendo um **estado** compartilhado entre elas.
 9. [09 - Visualizando no LangGraph Studio](09-langgraph-studio.md)
 10. [10 - Construindo o segundo grafo: análise de vendedor](10-grafo-de-vendedores.md)
 11. [11 - Política de fallback](11-politica-de-fallback.md)
-12. [12 - Plano: recortes geográficos na análise de entregas](12-plano-recortes-geograficos.md) _(planejado)_
+12. [12 - Recortes geográficos na análise de entregas](12-plano-recortes-geograficos.md)
 
 ---
 

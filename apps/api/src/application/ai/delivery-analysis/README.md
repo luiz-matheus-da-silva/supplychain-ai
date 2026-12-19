@@ -16,7 +16,13 @@ collect_delivery_metrics   → AnalyticsRepository.getDeliveryMetrics(request)
 check_data_sufficiency     → regra pura (rules/data-sufficiency.ts), sem IA
   │                           preenche `sufficiency` (sufficient | limited | insufficient)
   │
-  ├── sufficient ou limited ──► analyze_delivery_metrics → DeliveryAnalysisChain.invoke
+  ├── sufficient ou limited ──► collect_delivery_breakdowns
+  │                              → DeliveryBreakdownsRepository.getDeliveryGroups(request)
+  │                              + regra pura rules/delivery-breakdown.ts (taxa, diferença
+  │                              vs. média nacional, participação nos atrasos, top 5)
+  │                              preenche `breakdowns` (UF do cliente e rota UF→UF)
+  │                           ▼
+  │                           analyze_delivery_metrics → DeliveryAnalysisChain.invoke
   │                              preenche `analysis` e `status = 'completed'`
   │
   └── insufficient ───────────► insufficient_data_report (sem chamar a IA)
@@ -25,14 +31,20 @@ check_data_sufficiency     → regra pura (rules/data-sufficiency.ts), sem IA
 END
 ```
 
-## Evolução planejada
+## Recortes geográficos
 
-A análise hoje recebe só as métricas nacionais, por isso não consegue dizer **onde** os atrasos
-se concentram. O plano de recortes por UF do cliente e por rota (UF do vendedor → UF do
-cliente), com um nó `collect_delivery_breakdowns` entre a verificação de suficiência e a
-análise, está em
+Além das métricas nacionais, a análise recebe `breakdowns`: onde os atrasos se concentram, por
+UF do cliente e por rota (UF do vendedor → UF do cliente). Os grupos vêm do banco só como
+contagens; taxa, ordenação, corte (amostra mínima de 100 entregas, top 5) e `limitations` são
+calculados por `rules/delivery-breakdown.ts`. O modelo interpreta e o prompt o proíbe de afirmar
+causa ("concentração", nunca "a causa é"). Depois da resposta,
+`rules/analysis-numbers.ts` confere que todo percentual citado existe nas métricas ou nos grupos.
+
+`breakdowns` é um campo irmão de `metrics` (no State, no relatório e na API) e `null` quando a
+amostra é insuficiente, porque nesse caminho o nó nem roda. A tela mostra as tabelas mesmo
+quando a IA degrada. Decisões, desempenho e o achado da execução real (janela de contexto do
+Ollama) em
 [`docs/langgraph/12-plano-recortes-geograficos.md`](../../../../../../docs/langgraph/12-plano-recortes-geograficos.md).
-Ainda não implementado.
 
 ## Fallback
 

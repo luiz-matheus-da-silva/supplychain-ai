@@ -1,9 +1,8 @@
-# 12 - Plano: recortes geográficos na análise de entregas (Etapa 1)
+# 12 - Recortes geográficos na análise de entregas (Etapa 1)
 
-> **Estado: planejado, ainda não implementado.** Este capítulo segue o roteiro "como pensar
-> antes de criar um grafo" (objetivo, entradas, saídas, State, nós, decisões, falhas, testes)
-> e o checklist do guia de LangGraph do projeto. O código só deve ser escrito depois de
-> revisar este plano.
+> **Estado: implementado.** O capítulo nasceu como plano (roteiro "como pensar antes de criar um
+> grafo": objetivo, entradas, saídas, State, nós, decisões, falhas, testes) e foi seguido, com os
+> desvios registrados em [Como ficou](#como-ficou-e-o-que-mudou-em-relação-ao-plano).
 
 ## Por que fazer
 
@@ -211,13 +210,61 @@ O seed de teste (`tests/support/database/seed.ts`) precisa aceitar `customerStat
 - **Rota inflada por pedidos com vários vendedores.** Mitigação: `DISTINCT` + limitação.
 - **Grupos pequenos com taxa extrema.** Mitigação: `MIN_GROUP_ORDERS` e `shareOfLateOrders`.
 
-## Etapa 2 (não faz parte deste plano)
+## Como ficou e o que mudou em relação ao plano
 
-Só depois da Etapa 1 funcionando e medida:
+| Plano                                       | Como ficou                                                                                    | Por quê                                                                                                           |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `metrics.breakdowns`                        | `breakdowns` é um **campo irmão** de `metrics` (no State, no relatório e na API)              | `metrics` e a conferência dos percentuais nacionais ficam intactas (aberto para extensão, fechado para alteração) |
+| Consulta em `AnalyticsRepository`           | Porta própria `DeliveryBreakdownsRepository` e classe Postgres separada                       | Segregação de interfaces: o dashboard não conhece recortes e o nó de recortes não conhece o dashboard             |
+| Ressalvas dos recortes à parte              | Ficam **dentro** de `breakdowns.limitations` e seguem ao modelo e à tela no mesmo JSON        | Uma fonte só; o `limitations` da amostra nacional e os testes antigos não mudaram                                 |
+| Status `collecting_breakdowns`              | `breakdowns_collected`                                                                        | Segue o padrão do status `metrics_collected`                                                                      |
+| Chave do roteador `analyze`                 | `continue`                                                                                    | O próximo nó agora são os recortes, e não a análise                                                               |
+| (não previsto) janela de contexto do modelo | `numCtx = 8192` e `numPredict = 2048` no cliente do Ollama; `breakdowns` vai em JSON compacto | Ver "Achado da execução real"                                                                                     |
+
+Arquivos novos: `rules/delivery-breakdown.ts` (regra pura), `nodes/collect-delivery-breakdowns.node.ts`,
+`analytics/ports/delivery-breakdowns.repository.ts` e
+`infrastructure/analytics/repositories/postgres-delivery-breakdowns.repository.ts`.
+
+### Desempenho
+
+- **Uma consulta só** traz os dois recortes (`UNION ALL`), e a CTE de pedidos elegíveis é calculada
+  uma vez. O filtro de período usa `>=` e `<` direto na coluna, sem `OR` com parâmetro nulo, para
+  poder usar o índice de data.
+- Só **contagens** saem do banco (27 UFs e algumas centenas de rotas). Ordenar, cortar e calcular
+  taxas é código puro: sem `ORDER BY`/`LIMIT` e sem pivot no SQL.
+- Medido com `EXPLAIN ANALYZE` no dataset completo (99 mil pedidos): cerca de 130 ms para um
+  período de um ano e 270 ms para todo o histórico. Filtrar `order_items` com semi-join sobre os
+  pedidos elegíveis não ganhou nada (143 ms contra 131 ms), então a consulta ficou sem ele.
+- No caminho de amostra insuficiente o nó nem roda: zero custo extra.
+
+### Achado da execução real
+
+A primeira execução com o Ollama (`qwen2.5vl:7b`) **degradou**: a resposta vinha boa, citando AL e
+SP→AL com os números certos, mas era **cortada no meio do JSON** (`Unterminated string`). O prompt
+maior somado à resposta passava da janela de contexto padrão do Ollama (4096 tokens), e as duas
+tentativas falhavam do mesmo jeito. Correção: `numCtx = 8192`, `numPredict = 2048` e `breakdowns`
+em JSON compacto. A mesma consulta passou a completar em cerca de 35 s. É o risco "contexto maior
+piora o modelo de 7B" desta página se confirmando, e a mitigação de limitar a 5 grupos por recorte
+sozinha não bastava.
+
+Resultado real (período 2017-01 a 2018-08, 96.204 entregas, 8,13% de atraso nacional):
+
+| Recorte       | Piores grupos (taxa de atraso · diferença para a média)                                                   |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| UF do cliente | AL 23,99% (+15,86 p.p.) · MA 19,64% (+11,5) · PI 16% (+7,87) · CE 15,4% (+7,27) · SE 15,36% (+7,23)       |
+| Rota          | SP→AL 26,17% (+18,04) · MA→SP 25% (+16,87) · SP→MA 21,22% (+13,09) · SP→PI 18,29% (+10,16) · PR→BA 16,67% |
+
+Os recortes sozinhos já respondem "onde". A IA reuniu o achado de AL e da rota SP→AL, priorizou a
+investigação e repetiu as ressalvas dos recortes, sem afirmar causa. Antes desta etapa o relatório
+dizia que "não há informações geográficas".
+
+## Etapa 2 (não faz parte deste capítulo)
+
+Só depois da Etapa 1 medida:
 
 - Recortes por categoria e por mês.
-- Laço de investigação (`investigate` → `decide_if_enough` → aprofundar), com limite de
-  iterações e ferramentas de leitura tipadas. Reaproveita as consultas e a conferência
-  desta etapa. Pede modelo mais forte que o `qwen2.5vl:7b`, ou aceita mais degradações.
+- Laço de investigação (`investigate` → `decide_if_enough` → aprofundar), com limite de iterações e
+  ferramentas de leitura tipadas. Reaproveita as consultas e a conferência desta etapa. Pede modelo
+  mais forte que o `qwen2.5vl:7b`, ou aceita mais degradações.
 
 Voltar ao [índice](README.md).
