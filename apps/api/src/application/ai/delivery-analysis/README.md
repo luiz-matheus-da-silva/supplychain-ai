@@ -25,6 +25,15 @@ check_data_sufficiency     → regra pura (rules/data-sufficiency.ts), sem IA
 END
 ```
 
+## Evolução planejada
+
+A análise hoje recebe só as métricas nacionais, por isso não consegue dizer **onde** os atrasos
+se concentram. O plano de recortes por UF do cliente e por rota (UF do vendedor → UF do
+cliente), com um nó `collect_delivery_breakdowns` entre a verificação de suficiência e a
+análise, está em
+[`docs/langgraph/12-plano-recortes-geograficos.md`](../../../../../../docs/langgraph/12-plano-recortes-geograficos.md).
+Ainda não implementado.
+
 ## Fallback
 
 O grafo nunca perde as métricas já calculadas. A política completa está em

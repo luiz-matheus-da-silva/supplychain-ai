@@ -224,6 +224,28 @@ executando análises com métricas reais, evidências e fallback.
       Demand segue como planejado).
 - [x] Testes de Conditional Edges e dos cenários de fallback.
 
+### Etapa 1 - Recortes geográficos na Delivery Intelligence (planejada)
+
+Hoje a IA recebe só os números nacionais e não consegue apontar onde os atrasos se concentram.
+Plano completo, com State, nós, regras, falhas e testes, em
+[`docs/langgraph/12-plano-recortes-geograficos.md`](../langgraph/12-plano-recortes-geograficos.md).
+
+- [ ] Seed de teste com UF do cliente e do vendedor.
+- [ ] Regra pura `delivery-breakdown` (amostra mínima de 100, ordenação, diferença vs. média
+      nacional e participação nos atrasos), calculada em código.
+- [ ] `getDeliveryBreakdowns` no repositório (UF do cliente e rota UF do vendedor → UF do
+      cliente), testado em PostgreSQL real.
+- [ ] Nó `collect_delivery_breakdowns` entre a suficiência e a análise (não roda no caminho
+      sem IA).
+- [ ] Prompt com regra de linguagem ("concentração", nunca "a causa é") e conferência
+      pós-resposta estendida aos percentuais dos grupos.
+- [ ] `metrics.breakdowns` na resposta, no OpenAPI e nas tabelas da tela AI Insights (visíveis
+      também quando a IA degrada).
+- [ ] Exemplo real antes e depois no README do projeto.
+
+Etapa 2, só depois da Etapa 1 medida: categoria e mês, e um laço de investigação com limite
+de iterações.
+
 ### Critérios de aceite
 
 - [x] Workflow recebe filtros validados e consulta métricas reais.
