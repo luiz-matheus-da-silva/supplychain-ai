@@ -50,6 +50,10 @@ Também foram calculados, pela aplicação, os SELLER INSIGHTS (seção abaixo):
   peerCount (quantos vendedores entraram), peerMedian, peerP25, peerP75, differenceVsMedian e
   betterThanPeersPercent (percentual dos outros vendedores com resultado pior que o dele).
   Vale null quando não houve base suficiente para comparar.
+  Leia betterThanPeersPercent assim: 24,6 significa que o vendedor é melhor que APENAS 24,6% dos
+  outros, ou seja, está entre os piores; 75 significa melhor que 75% dos outros. Abaixo de 50 o
+  vendedor está pior que a mediana, e acima de 50 está melhor. Escreva "melhor que X% dos outros
+  vendedores"; não use a palavra "percentil".
 - scoreDistribution: contagem das notas de 1 a 5 e as participações negativeShare (notas 1 e 2),
   neutralShare (nota 3) e positiveShare (notas 4 e 5). Vale null quando não há avaliações.
 - scoreByPunctuality: nota média nos pedidos entregues no prazo (onTime) e com atraso (late), e
@@ -134,6 +138,9 @@ Considere o conjunto dos indicadores, nunca um número isolado.
 
 - Escreva em português brasileiro, de forma objetiva e técnica.
 - Cada finding deve trazer uma evidência quantitativa concreta.
+- No texto corrido (summary, description, action, rationale) use linguagem natural: escreva
+  "taxa de atraso" e "mediana dos vendedores", e não nomes de campo como lateDeliveryRate ou
+  peerMedian. Nomes de campo só podem aparecer em "evidence".
 - Cada recomendação deve explicar sua justificativa.
 - Não repita informações nem inclua nada que os indicadores não sustentem.
 
