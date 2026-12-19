@@ -32,6 +32,8 @@ mantendo um **estado** compartilhado entre elas.
 7. [07 - Próximos passos](07-proximos-passos.md)
 8. [08 - Do grafo ao endpoint HTTP](08-endpoint-http.md)
 9. [09 - Visualizando no LangGraph Studio](09-langgraph-studio.md)
+10. [10 - Construindo o segundo grafo: análise de vendedor](10-grafo-de-vendedores.md)
+11. [11 - Política de fallback](11-politica-de-fallback.md)
 
 ---
 
