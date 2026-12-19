@@ -38,6 +38,7 @@ function kindFromStatus(status: number): ApiErrorKind {
 const KNOWN_API_ERRORS: Record<string, string> = {
   AI_NOT_CONFIGURED: 'O modelo de IA não está configurado no servidor (OLLAMA_MODEL).',
   SELLER_NOT_FOUND: 'Vendedor não encontrado. Confira o ID informado.',
+  CATEGORY_NOT_FOUND: 'Categoria não encontrada. Escolha uma categoria da lista.',
 };
 
 /** A análise roda um modelo local e leva dezenas de segundos. */

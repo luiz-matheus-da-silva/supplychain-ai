@@ -322,3 +322,120 @@ export const sellerReport = {
   },
   degraded: null,
 };
+
+const demandTotals = (
+  from: string,
+  to: string,
+  orders: number,
+  items: number,
+  revenue: number,
+) => ({
+  from,
+  to,
+  days: 31,
+  activeDays: 31,
+  activeDayPercent: 100,
+  orders,
+  items,
+  revenue,
+  averageTicket: revenue / orders,
+  itemsPerDay: items / 31,
+  ordersPerDay: orders / 31,
+});
+
+const demandMove = (overrides: Record<string, unknown>) => ({
+  category: 'cama_mesa_banho',
+  categoryEnglish: 'bed_bath_table',
+  currentItems: 200,
+  comparisonItems: 100,
+  change: 100,
+  changePercent: 100,
+  shareOfTotalChange: 83.3,
+  currentShare: 55.6,
+  comparisonShare: 41.7,
+  shareChangePp: 13.9,
+  status: 'regular',
+  ...overrides,
+});
+
+const demandCurrent = demandTotals('2018-01-01', '2018-01-31', 300, 360, 36000);
+const demandComparison = demandTotals('2017-01-01', '2017-01-31', 200, 240, 24000);
+
+export const demandVariations = {
+  current: demandCurrent,
+  comparison: demandComparison,
+  overall: {
+    orders: { current: 300, comparison: 200, change: 100, changePercent: 50 },
+    items: { current: 360, comparison: 240, change: 120, changePercent: 50 },
+    revenue: { current: 36000, comparison: 24000, change: 12000, changePercent: 50 },
+    averageTicket: { current: 120, comparison: 120, change: 0, changePercent: 0 },
+    itemsPerDay: { current: 11.6, comparison: 7.74, change: 3.87, changePercent: 50 },
+    direction: 'growth',
+  },
+  categories: {
+    topGainers: [
+      demandMove({}),
+      demandMove({
+        category: 'esporte_lazer',
+        categoryEnglish: 'sports_leisure',
+        currentItems: 40,
+        comparisonItems: 0,
+        change: 40,
+        changePercent: null,
+        status: 'new',
+      }),
+    ],
+    topLosers: [
+      demandMove({
+        category: 'moveis_decoracao',
+        categoryEnglish: 'furniture_decor',
+        currentItems: 60,
+        comparisonItems: 140,
+        change: -80,
+        changePercent: -57.1,
+        shareOfTotalChange: -66.7,
+        shareChangePp: -10,
+      }),
+    ],
+    topShareShifts: [demandMove({})],
+    top3ShareOfMovement: 91.2,
+    uncategorizedItems: { current: 0, comparison: 0 },
+    analyzedCategories: 3,
+  },
+  series: {
+    current: [
+      { month: '2018-01', orders: 300, items: 360, revenue: 36000, activeDays: 31, partial: false },
+    ],
+    comparison: [
+      { month: '2017-01', orders: 200, items: 240, revenue: 24000, activeDays: 31, partial: false },
+    ],
+  },
+  context: { sameSeason: true, durationMismatch: false, thinCoverage: false },
+  limitations: ['Limiares de comparação são cortes práticos.'],
+};
+
+export const demandReport = {
+  category: null,
+  totals: { current: demandCurrent, comparison: demandComparison },
+  variations: demandVariations,
+  sufficiency: sufficientSample,
+  analysis: {
+    summary: 'A demanda cresceu entre os dois períodos.',
+    findings: [
+      {
+        title: 'Cama, mesa e banho puxou o ganho',
+        description: 'A categoria explica a maior parte da alta.',
+        evidence: 'shareOfTotalChange 83,3%',
+      },
+    ],
+    recommendations: [
+      {
+        priority: 'medium',
+        action: 'Investigar cama_mesa_banho',
+        rationale: 'Maior ganho absoluto.',
+      },
+    ],
+    limitations: ['Período curto.'],
+  },
+  degraded: null,
+};

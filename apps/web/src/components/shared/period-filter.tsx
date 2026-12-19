@@ -24,11 +24,17 @@ export function PeriodFilter({
   to,
   onChange,
   disabled = false,
+  label = 'Período',
+  emptyLabel,
 }: {
   from?: string | undefined;
   to?: string | undefined;
   onChange: (period: { from: string | undefined; to: string | undefined }) => void;
   disabled?: boolean;
+  /** Texto antes das datas (ex.: "Período atual"). */
+  label?: string;
+  /** Quando definido, "sem datas" mostra este texto e some a opção "Todo o histórico". */
+  emptyLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [range, setRange] = useState<DateRange | undefined>();
@@ -49,15 +55,17 @@ export function PeriodFilter({
       <PopoverTrigger asChild>
         <Button variant="outline" disabled={disabled} className="justify-start font-normal">
           <CalendarDays />
-          <span className="text-muted-foreground">Período:</span>
-          {formatPeriod(from, to)}
+          <span className="text-muted-foreground">{label}:</span>
+          {emptyLabel && !from && !to ? emptyLabel : formatPeriod(from, to)}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto space-y-2" align="start">
         <div className="flex flex-wrap gap-1">
-          <Button variant="secondary" size="sm" onClick={() => apply()}>
-            Todo o histórico
-          </Button>
+          {!emptyLabel && (
+            <Button variant="secondary" size="sm" onClick={() => apply()}>
+              Todo o histórico
+            </Button>
+          )}
           {YEARS.map((year) => (
             <Button
               key={year}

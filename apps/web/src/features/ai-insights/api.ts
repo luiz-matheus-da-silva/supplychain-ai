@@ -1,7 +1,7 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import { apiPost } from '@/lib/api/client';
+import { apiGet, apiPost } from '@/lib/api/client';
 
 const sufficiencySchema = z.object({
   status: z.enum(['sufficient', 'limited', 'insufficient']),
@@ -163,6 +163,104 @@ const sellerReportSchema = z.object({
   degraded: degradedSchema,
 });
 
+const periodTotalsSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  days: z.number(),
+  activeDays: z.number(),
+  activeDayPercent: z.number(),
+  orders: z.number(),
+  items: z.number(),
+  revenue: z.number(),
+  averageTicket: z.number().nullable(),
+  itemsPerDay: z.number(),
+  ordersPerDay: z.number(),
+});
+
+const variationSchema = z.object({
+  current: z.number(),
+  comparison: z.number(),
+  change: z.number(),
+  // `null` quando a base é zero: não existe percentual sobre zero.
+  changePercent: z.number().nullable(),
+});
+
+const categoryMoveSchema = z.object({
+  category: z.string(),
+  categoryEnglish: z.string().nullable(),
+  currentItems: z.number(),
+  comparisonItems: z.number(),
+  change: z.number(),
+  changePercent: z.number().nullable(),
+  shareOfTotalChange: z.number().nullable(),
+  currentShare: z.number(),
+  comparisonShare: z.number(),
+  shareChangePp: z.number(),
+  status: z.enum(['new', 'gone', 'regular']),
+});
+
+const seriesPointSchema = z.object({
+  month: z.string(),
+  orders: z.number(),
+  items: z.number(),
+  revenue: z.number(),
+  activeDays: z.number(),
+  partial: z.boolean(),
+});
+
+// Totais, variações, ranking, série e contexto. Calculado pela aplicação, nunca pelo modelo.
+const demandVariationsSchema = z.object({
+  current: periodTotalsSchema,
+  comparison: periodTotalsSchema,
+  overall: z.object({
+    orders: variationSchema,
+    items: variationSchema,
+    revenue: variationSchema,
+    averageTicket: variationSchema.nullable(),
+    itemsPerDay: variationSchema,
+    direction: z.enum(['growth', 'decline', 'stable']),
+  }),
+  // `null` quando a análise é de uma categoria só.
+  categories: z
+    .object({
+      topGainers: z.array(categoryMoveSchema),
+      topLosers: z.array(categoryMoveSchema),
+      topShareShifts: z.array(categoryMoveSchema),
+      top3ShareOfMovement: z.number().nullable(),
+      uncategorizedItems: z.object({ current: z.number(), comparison: z.number() }),
+      analyzedCategories: z.number(),
+    })
+    .nullable(),
+  series: z.object({ current: z.array(seriesPointSchema), comparison: z.array(seriesPointSchema) }),
+  context: z.object({
+    sameSeason: z.boolean(),
+    durationMismatch: z.boolean(),
+    thinCoverage: z.boolean(),
+  }),
+  limitations: z.array(z.string()),
+});
+
+const demandReportSchema = z.object({
+  category: z.string().nullable(),
+  totals: z.object({ current: periodTotalsSchema, comparison: periodTotalsSchema }),
+  // `null` só quando a amostra é insuficiente. Continua preenchido quando o modelo degrada.
+  variations: demandVariationsSchema.nullable(),
+  sufficiency: sufficiencySchema,
+  analysis: z
+    .object({
+      summary: z.string(),
+      findings: findingsSchema,
+      recommendations: recommendationsSchema,
+      limitations: z.array(z.string()),
+    })
+    .nullable(),
+  degraded: degradedSchema,
+});
+
+const categoryOptionsSchema = z.object({
+  data: z.array(z.object({ categoryName: z.string() })),
+});
+
 export type DeliveryReport = z.infer<typeof deliveryReportSchema>;
 export type DeliveryBreakdowns = z.infer<typeof deliveryBreakdownsSchema>;
 export type DeliveryBreakdown = z.infer<typeof deliveryBreakdownSchema>;
@@ -171,6 +269,13 @@ export type SellerInsights = z.infer<typeof sellerInsightsSchema>;
 export type PeerComparison = z.infer<typeof peerComparisonSchema>;
 export type TrendDirection = z.infer<typeof trendDirectionSchema>;
 export type SellerReport = z.infer<typeof sellerReportSchema>;
+
+export type DemandReport = z.infer<typeof demandReportSchema>;
+export type DemandVariations = z.infer<typeof demandVariationsSchema>;
+export type DemandPeriodTotals = z.infer<typeof periodTotalsSchema>;
+export type DemandVariation = z.infer<typeof variationSchema>;
+export type DemandCategoryMove = z.infer<typeof categoryMoveSchema>;
+export type DemandSeriesPoint = z.infer<typeof seriesPointSchema>;
 
 export interface Period {
   from?: string | undefined;
@@ -187,4 +292,29 @@ export const useSellerAnalysis = () =>
   useMutation({
     mutationFn: (input: Period & { sellerId: string }) =>
       apiPost('/api/ai/seller-analysis', input, sellerReportSchema),
+  });
+
+/** Os dois períodos são sempre explícitos (YYYY-MM-DD, dias inclusivos). */
+export interface DemandRequest {
+  current: { from: string; to: string };
+  comparison: { from: string; to: string };
+  category?: string | undefined;
+}
+
+export const useDemandAnalysis = () =>
+  useMutation({
+    mutationFn: (input: DemandRequest) =>
+      apiPost('/api/ai/demand-analysis', input, demandReportSchema),
+  });
+
+/** Nomes das categorias para o filtro (o dataset tem 73, cabem numa página de 100). */
+export const useCategoryOptions = () =>
+  useQuery({
+    queryKey: ['category-options'],
+    queryFn: ({ signal }) =>
+      apiGet('/api/categories', categoryOptionsSchema, {
+        params: { limit: 100, sortBy: 'categoryName', sortOrder: 'asc' },
+        signal,
+      }),
+    staleTime: Infinity,
   });

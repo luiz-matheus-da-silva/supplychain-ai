@@ -369,15 +369,13 @@ describe('entregas', () => {
 describe('AI Insights', () => {
   const run = () => userEvent.click(screen.getByRole('button', { name: 'Executar análise' }));
 
-  it('lista os três workflows e deixa o Demand como planejado', async () => {
+  it('lista os três workflows e não executa nada sozinho', async () => {
     const calls = mockApi();
     renderApp('/ai-insights');
 
     for (const name of ['Delivery Intelligence', 'Seller Intelligence', 'Demand Intelligence']) {
       expect(screen.getByRole('tab', { name })).toBeInTheDocument();
     }
-    await userEvent.click(screen.getByRole('tab', { name: 'Demand Intelligence' }));
-    expect(screen.getByText('Planejado')).toBeInTheDocument();
     // Nada roda sozinho: a análise só começa no clique.
     expect(calls).toHaveLength(0);
   });
@@ -702,5 +700,189 @@ describe('AI Insights', () => {
     await run();
 
     expect(await screen.findByText(/Vendedor não encontrado\. Confira o ID/)).toBeInTheDocument();
+  });
+});
+
+describe('AI Insights: Demand Intelligence', () => {
+  const run = () => userEvent.click(screen.getByRole('button', { name: 'Executar análise' }));
+
+  /** Escolhe 2018 como período atual e usa o atalho para a comparação. */
+  const fillPeriods = async (shortcut = 'Mesmo período do ano anterior') => {
+    await userEvent.click(screen.getByRole('tab', { name: 'Demand Intelligence' }));
+    await userEvent.click(screen.getByRole('button', { name: /Período atual/ }));
+    await userEvent.click(screen.getByRole('button', { name: '2018' }));
+    await userEvent.click(screen.getByRole('button', { name: shortcut }));
+  };
+
+  const open = async (body: unknown) => {
+    let sent: unknown;
+    mockApi({
+      '/api/ai/demand-analysis': (_url, init) => {
+        sent = JSON.parse(String(init?.body));
+        return { body };
+      },
+    });
+    renderApp('/ai-insights');
+    await fillPeriods();
+    await run();
+    return () => sent;
+  };
+
+  it('só habilita a execução com os dois períodos e os envia explícitos', async () => {
+    const sent = await open(fixtures.demandReport);
+
+    expect(
+      await screen.findByText('A demanda cresceu entre os dois períodos.'),
+    ).toBeInTheDocument();
+    expect(sent()).toEqual({
+      current: { from: '2018-01-01', to: '2018-12-31' },
+      comparison: { from: '2017-01-01', to: '2017-12-31' },
+    });
+  });
+
+  it('não permite executar antes de escolher os períodos', async () => {
+    mockApi();
+    renderApp('/ai-insights');
+    await userEvent.click(screen.getByRole('tab', { name: 'Demand Intelligence' }));
+
+    expect(screen.getByRole('button', { name: 'Executar análise' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mesmo período do ano anterior' })).toBeDisabled();
+  });
+
+  it('o atalho do período imediatamente anterior preenche a comparação', async () => {
+    mockApi();
+    renderApp('/ai-insights');
+    await fillPeriods('Período imediatamente anterior');
+
+    // 2018 inteiro (365 dias) → os 365 dias antes, terminando em 31/12/2017.
+    expect(screen.getByRole('button', { name: /Período de comparação/ })).toHaveTextContent(
+      '1 de jan. de 2017 a 31 de dez. de 2017',
+    );
+  });
+
+  it('avisa e bloqueia períodos que se sobrepõem', async () => {
+    mockApi();
+    renderApp('/ai-insights');
+    await userEvent.click(screen.getByRole('tab', { name: 'Demand Intelligence' }));
+    await userEvent.click(screen.getByRole('button', { name: /Período atual/ }));
+    await userEvent.click(screen.getByRole('button', { name: '2018' }));
+    await userEvent.click(screen.getByRole('button', { name: /Período de comparação/ }));
+    await userEvent.click(screen.getByRole('button', { name: '2018' }));
+
+    expect(screen.getByText('Os períodos não podem se sobrepor.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Executar análise' })).toBeDisabled();
+  });
+
+  it('mostra KPIs com seta e sinal, o selo de contexto e a interpretação', async () => {
+    await open(fixtures.demandReport);
+
+    expect(await screen.findByText('Mesma época do ano')).toBeInTheDocument();
+    expect(screen.getByText('Demanda em alta')).toBeInTheDocument();
+    // Alta de 50% em pedidos, itens e receita: sempre com sinal e texto.
+    expect(screen.getAllByText('+50%')).toHaveLength(3);
+    expect(screen.getAllByText('alta:', { exact: false }).length).toBeGreaterThan(0);
+    expect(screen.getByText('Cama, mesa e banho puxou o ganho')).toBeInTheDocument();
+    expect(screen.getByText('Investigar cama_mesa_banho')).toBeInTheDocument();
+  });
+
+  it('marca categoria nova e mostra o mix e a tabela alternativa', async () => {
+    await open(fixtures.demandReport);
+
+    expect(await screen.findAllByText(/esporte_lazer \(nova\)/)).not.toHaveLength(0);
+    expect(screen.getByText('Mudança de mix')).toBeInTheDocument();
+    expect(screen.getByText('+13,9 p.p.')).toBeInTheDocument();
+    expect(screen.getAllByText('Ver como tabela').length).toBeGreaterThan(0);
+  });
+
+  it('avisa épocas diferentes, durações diferentes e cobertura incompleta', async () => {
+    await open({
+      ...fixtures.demandReport,
+      variations: {
+        ...fixtures.demandVariations,
+        context: { sameSeason: false, durationMismatch: true, thinCoverage: true },
+      },
+    });
+
+    expect(await screen.findByText('Épocas diferentes')).toBeInTheDocument();
+    expect(screen.getByText('Durações diferentes')).toBeInTheDocument();
+    expect(screen.getByText('Cobertura incompleta')).toBeInTheDocument();
+  });
+
+  it('com amostra insuficiente mostra os totais e não chama a interpretação', async () => {
+    await open({
+      ...fixtures.demandReport,
+      variations: null,
+      analysis: null,
+      sufficiency: {
+        status: 'insufficient',
+        isSufficient: false,
+        reasons: ['Comparação: 12 itens.'],
+      },
+    });
+
+    expect(await screen.findByText('Amostra insuficiente')).toBeInTheDocument();
+    expect(screen.getByText('Comparação: 12 itens.')).toBeInTheDocument();
+    expect(screen.getByText('Sem interpretação')).toBeInTheDocument();
+    expect(screen.queryByText('Mudança de mix')).not.toBeInTheDocument();
+    // Sem variações, os KPIs mostram só os valores, sem seta.
+    expect(screen.queryByText('+50%')).not.toBeInTheDocument();
+  });
+
+  it('com o modelo degradado mantém os números, os gráficos e o aviso', async () => {
+    await open({
+      ...fixtures.demandReport,
+      analysis: null,
+      degraded: { reason: 'A interpretação do modelo não foi concluída.' },
+    });
+
+    expect(await screen.findByText('Análise não concluída')).toBeInTheDocument();
+    expect(screen.getAllByText('+50%')).toHaveLength(3);
+    expect(screen.getByText('Mudança de mix')).toBeInTheDocument();
+    expect(screen.queryByText('Cama, mesa e banho puxou o ganho')).not.toBeInTheDocument();
+  });
+
+  it('com uma categoria só, explica que o ranking e o mix não se aplicam', async () => {
+    await open({
+      ...fixtures.demandReport,
+      category: 'cama_mesa_banho',
+      variations: { ...fixtures.demandVariations, categories: null },
+    });
+
+    expect(await screen.findByText(/Análise de uma só categoria/)).toBeInTheDocument();
+    expect(screen.queryByText('Mudança de mix')).not.toBeInTheDocument();
+  });
+
+  it('envia a categoria escolhida', async () => {
+    let sent: unknown;
+    mockApi({
+      '/api/ai/demand-analysis': (_url, init) => {
+        sent = JSON.parse(String(init?.body));
+        return { body: fixtures.demandReport };
+      },
+    });
+    renderApp('/ai-insights');
+    await fillPeriods();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Categoria (opcional)' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'cama_mesa_banho' }));
+    await run();
+
+    await screen.findByText('A demanda cresceu entre os dois períodos.');
+    expect(sent).toMatchObject({ category: 'cama_mesa_banho' });
+  });
+
+  it('informa quando a categoria não existe', async () => {
+    mockApi({
+      '/api/ai/demand-analysis': () => ({
+        status: 404,
+        body: { error: { code: 'CATEGORY_NOT_FOUND', message: 'Categoria não encontrada: x.' } },
+      }),
+    });
+    renderApp('/ai-insights');
+    await fillPeriods();
+    await run();
+
+    expect(
+      await screen.findByText(/Categoria não encontrada\. Escolha uma categoria/),
+    ).toBeInTheDocument();
   });
 });

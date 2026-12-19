@@ -20,7 +20,6 @@ import { useState } from 'react';
 
 import { PageHeader } from '@/components/shared/page-header';
 import { PeriodFilter } from '@/components/shared/period-filter';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -38,6 +37,7 @@ import {
 
 import { AnalysisError, AnalysisReport, ReportSkeleton, type Level } from './analysis-report';
 import { DeliveryBreakdownsSection } from './delivery-breakdowns';
+import { DemandTab } from './demand-tab';
 import { OnTimeLateBar, ScoreBar, type Kpi } from './report-parts';
 import { SellerInsightsSection } from './seller-insights';
 import {
@@ -292,18 +292,7 @@ export function AiInsightsPage() {
           <SellerTab from={from} to={to} />
         </TabsContent>
         <TabsContent value="demand" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex flex-wrap items-center gap-2">
-                Demand Intelligence
-                <Badge variant="outline">Planejado</Badge>
-              </CardTitle>
-              <CardDescription>
-                Análise da demanda histórica por categoria. Ainda não está disponível; nenhuma
-                análise é executada ou simulada.
-              </CardDescription>
-            </CardHeader>
-          </Card>
+          <DemandTab />
         </TabsContent>
       </Tabs>
     </>
