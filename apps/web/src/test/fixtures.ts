@@ -2,18 +2,27 @@ export const ORDER_ID = '35a972d7f8436f405b56e36add1a7140';
 
 export const summary = {
   totalOrders: 1234,
+
   totalItemRevenue: 5000,
+
   totalFreight: 700,
+
   averageOrderValue: 4.05,
+
   lateDeliveredOrders: 10,
+
   lateDeliveryRate: 8.11,
+
   averageReviewScore: 4.09,
 };
 
 export const metrics = {
   totalDeliveredOrders: 100,
+
   onTimeDeliveredOrders: 90,
+
   lateDeliveredOrders: 10,
+
   lateDeliveryRate: 10,
 };
 
@@ -21,36 +30,54 @@ const pagination = (totalPages = 1) => ({ page: 1, limit: 20, totalItems: 1, tot
 
 const order = {
   orderId: ORDER_ID,
+
   customerId: '898b7fee99c4e42170ab69ba59be0a8b',
+
   status: 'delivered',
+
   purchaseTimestamp: '2018-08-29T21:00:00.000Z',
+
   deliveredCustomerAt: '2018-09-08T12:00:00.000Z',
+
   estimatedDeliveryAt: '2018-09-05T06:00:00.000Z',
 };
 
 export const orders = {
   data: [{ ...order, itemCount: 2, totalItemValue: 100, totalFreight: 10 }],
+
   pagination: pagination(3),
 };
 
 export const orderDetail = {
   data: {
     ...order,
+
     approvedAt: null,
+
     deliveredCarrierAt: null,
+
     items: [
       {
         orderItemId: 1,
+
         productId: 'produto-1',
+
         sellerId: 'vendedor-1',
+
         sellerCity: null,
+
         sellerState: null,
+
         categoryName: null,
+
         price: 84.99,
+
         freightValue: 8.76,
       },
     ],
+
     payments: [{ sequential: 1, type: 'credit_card', installments: 3, value: 93.75 }],
+
     reviews: [{ reviewId: 'r1', score: 2, commentTitle: null, commentMessage: 'Nao recebi' }],
   },
 };
@@ -59,17 +86,27 @@ export const products = {
   data: [
     {
       productId: '00066f42aeeb9f3007548bb9d3f33c38',
+
       categoryName: 'perfumaria',
+
       categoryNameEnglish: null,
+
       nameLength: 53,
+
       descriptionLength: null,
+
       photosQuantity: 0,
+
       weightG: null,
+
       lengthCm: 20,
+
       heightCm: 16,
+
       widthCm: 16,
     },
   ],
+
   pagination: pagination(),
 };
 
@@ -77,24 +114,96 @@ export const sellers = {
   data: [
     {
       sellerId: '0015a82c2db000af6aaaf3ae2ecb0532',
+
       zipCodePrefix: '09080',
+
       city: 'santo andre',
+
       state: 'SP',
+
       totalOrders: 1,
+
       totalItems: 1,
+
       totalItemRevenue: 0,
+
       totalFreight: 0,
+
       eligibleDeliveredOrders: 0,
+
       lateDeliveredOrders: 0,
+
       lateDeliveryRate: null,
+
       averageReviewScore: null,
+
       reviewCount: 0,
     },
   ],
+
   pagination: pagination(),
+
   metadata: {
     period: { from: '2018-01-01', to: '2018-12-31', reference: 'order_purchase_timestamp' },
+
     metricDefinitions: { lateDeliveryRate: 'Definição da taxa enviada pela API.' },
+
     limitations: ['Limitação enviada pela API.'],
   },
+};
+
+const sufficientSample = { status: 'sufficient', isSufficient: true, reasons: [] };
+
+export const deliveryReport = {
+  metrics: {
+    totalDeliveredOrders: 1000,
+    onTimeDeliveredOrders: 900,
+    lateDeliveredOrders: 100,
+    lateDeliveryRate: 10,
+    averageDeliveryDays: 12.5,
+    onTimeDeliveryRate: 90,
+  },
+  sufficiency: sufficientSample,
+  analysis: {
+    summary: 'A taxa de atraso é de 10%, um ponto de atenção moderado.',
+    riskLevel: 'moderate',
+    findings: [
+      {
+        title: 'Atrasos moderados',
+        description: 'Uma parcela das entregas passou do prazo.',
+        evidence: '100 pedidos atrasados de 1000 entregues.',
+      },
+    ],
+    recommendations: [
+      { priority: 'high', action: 'Investigar os atrasos.', rationale: 'Taxa de 10%.' },
+    ],
+    limitations: ['Dataset histórico, não representa a situação atual.'],
+  },
+  degraded: null,
+};
+
+export const sellerReport = {
+  metrics: {
+    sellerId: 'seller-1',
+    city: 'sao paulo',
+    state: 'SP',
+    totalOrders: 120,
+    totalItems: 150,
+    totalItemRevenue: 15000,
+    totalFreight: 2000,
+    eligibleDeliveredOrders: 100,
+    lateDeliveredOrders: 12,
+    lateDeliveryRate: 12,
+    averageReviewScore: 4.3,
+    reviewCount: 90,
+  },
+  sufficiency: sufficientSample,
+  analysis: {
+    summary: 'Vendedor com desempenho moderado.',
+    performanceLevel: 'moderate',
+    findings: [],
+    recommendations: [],
+    limitations: ['A avaliação pertence ao pedido.'],
+  },
+  degraded: null,
 };

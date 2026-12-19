@@ -254,15 +254,137 @@ describe('entregas', () => {
 });
 
 describe('AI Insights', () => {
-  it('apresenta os workflows como planejados e não chama a API', async () => {
+  const run = () => userEvent.click(screen.getByRole('button', { name: 'Executar análise' }));
+
+  it('lista os três workflows e deixa o Demand como planejado', async () => {
     const calls = mockApi();
     renderApp('/ai-insights');
 
     for (const name of ['Delivery Intelligence', 'Seller Intelligence', 'Demand Intelligence']) {
       expect(screen.getByRole('tab', { name })).toBeInTheDocument();
     }
-    expect(screen.getByRole('button', { name: 'Executar análise' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('tab', { name: 'Demand Intelligence' }));
     expect(screen.getByText('Planejado')).toBeInTheDocument();
+    // Nada roda sozinho: a análise só começa no clique.
     expect(calls).toHaveLength(0);
+  });
+
+  it('executa a análise de entregas com o período da URL e mostra evidências e limitações', async () => {
+    let sent: { method?: string | undefined; body: unknown } | undefined;
+    mockApi({
+      '/api/ai/delivery-analysis': (_url, init) => {
+        sent = { method: init?.method, body: JSON.parse(String(init?.body)) };
+        return { body: fixtures.deliveryReport };
+      },
+    });
+    renderApp('/ai-insights?from=2018-01-01&to=2018-03-31');
+
+    await run();
+
+    expect(await screen.findByText(/um ponto de atenção moderado/)).toBeInTheDocument();
+    expect(sent).toEqual({ method: 'POST', body: { from: '2018-01-01', to: '2018-03-31' } });
+    expect(screen.getByText('Risco moderado')).toBeInTheDocument();
+    expect(screen.getByText('Amostra suficiente')).toBeInTheDocument();
+    // Evidência numérica vem das métricas calculadas, não do texto do modelo.
+    expect(screen.getByText('Taxa no prazo')).toBeInTheDocument();
+    expect(screen.getByText(/100 pedidos atrasados de 1000 entregues/)).toBeInTheDocument();
+    expect(screen.getByText(/Dataset histórico/)).toBeInTheDocument();
+  });
+
+  it('não chama o modelo quando a amostra é insuficiente e explica o porquê', async () => {
+    mockApi({
+      '/api/ai/delivery-analysis': () => ({
+        body: {
+          ...fixtures.deliveryReport,
+          sufficiency: {
+            status: 'insufficient',
+            isSufficient: false,
+            reasons: ['Nenhum pedido entregue no período.'],
+          },
+          analysis: null,
+        },
+      }),
+    });
+    renderApp('/ai-insights');
+
+    await run();
+
+    expect(await screen.findByText('Amostra insuficiente')).toBeInTheDocument();
+    expect(screen.getByText('Nenhum pedido entregue no período.')).toBeInTheDocument();
+    expect(screen.getByText('Sem interpretação')).toBeInTheDocument();
+    expect(screen.queryByText('Resultado')).not.toBeInTheDocument();
+  });
+
+  it('mostra as métricas e avisa quando a interpretação por IA não foi concluída', async () => {
+    mockApi({
+      '/api/ai/delivery-analysis': () => ({
+        body: {
+          ...fixtures.deliveryReport,
+          analysis: null,
+          degraded: { reason: 'A interpretação por IA não foi concluída.' },
+        },
+      }),
+    });
+    renderApp('/ai-insights');
+
+    await run();
+
+    expect(await screen.findByText('Análise não concluída')).toBeInTheDocument();
+    expect(screen.getByText('A interpretação por IA não foi concluída.')).toBeInTheDocument();
+    expect(screen.getByText('Taxa de atraso')).toBeInTheDocument();
+  });
+
+  it('explica quando o modelo de IA não está configurado', async () => {
+    mockApi({
+      '/api/ai/delivery-analysis': () => ({
+        status: 503,
+        body: {
+          error: { code: 'AI_NOT_CONFIGURED', message: 'OLLAMA_MODEL não foi configurado.' },
+        },
+      }),
+    });
+    renderApp('/ai-insights');
+
+    await run();
+
+    expect(await screen.findByText(/não está configurado no servidor/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Executar análise' })).toBeEnabled();
+  });
+
+  it('exige o ID e envia o vendedor na análise de vendedor', async () => {
+    let body: unknown;
+    mockApi({
+      '/api/ai/seller-analysis': (_url, init) => {
+        body = JSON.parse(String(init?.body));
+        return { body: fixtures.sellerReport };
+      },
+    });
+    renderApp('/ai-insights');
+    await userEvent.click(screen.getByRole('tab', { name: 'Seller Intelligence' }));
+
+    expect(screen.getByRole('button', { name: 'Executar análise' })).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText('ID do vendedor'), ' seller-1 ');
+    await run();
+
+    expect(await screen.findByText('Vendedor com desempenho moderado.')).toBeInTheDocument();
+    expect(body).toEqual({ sellerId: 'seller-1' });
+    expect(screen.getByText('Desempenho moderado')).toBeInTheDocument();
+  });
+
+  it('informa quando o vendedor não existe', async () => {
+    mockApi({
+      '/api/ai/seller-analysis': () => ({
+        status: 404,
+        body: { error: { code: 'SELLER_NOT_FOUND', message: 'Vendedor não encontrado: x.' } },
+      }),
+    });
+    renderApp('/ai-insights');
+    await userEvent.click(screen.getByRole('tab', { name: 'Seller Intelligence' }));
+    await userEvent.type(screen.getByLabelText('ID do vendedor'), 'x');
+
+    await run();
+
+    expect(await screen.findByText(/Vendedor não encontrado\. Confira o ID/)).toBeInTheDocument();
   });
 });

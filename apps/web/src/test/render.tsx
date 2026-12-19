@@ -8,7 +8,7 @@ import { routes } from '@/app/routes';
 
 import * as fixtures from './fixtures';
 
-type Handler = (url: URL) => { status?: number; body?: unknown } | 'pending';
+type Handler = (url: URL, init?: RequestInit) => { status?: number; body?: unknown } | 'pending';
 
 const DEFAULTS: Record<string, unknown> = {
   '/api/dashboard/summary': fixtures.summary,
@@ -22,9 +22,9 @@ const DEFAULTS: Record<string, unknown> = {
 /** Substitui o fetch e devolve as URLs chamadas, para conferir os parâmetros enviados. */
 export function mockApi(overrides: Record<string, Handler> = {}) {
   const calls: URL[] = [];
-  vi.stubGlobal('fetch', (input: URL) => {
+  vi.stubGlobal('fetch', (input: URL, init?: RequestInit) => {
     calls.push(input);
-    const result = overrides[input.pathname]?.(input) ?? { body: DEFAULTS[input.pathname] };
+    const result = overrides[input.pathname]?.(input, init) ?? { body: DEFAULTS[input.pathname] };
     if (result === 'pending') return new Promise<Response>(() => {});
     return Promise.resolve(
       new Response(JSON.stringify(result.body ?? {}), { status: result.status ?? 200 }),

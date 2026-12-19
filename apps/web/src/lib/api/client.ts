@@ -19,8 +19,9 @@ const MESSAGES: Record<ApiErrorKind, string> = {
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
 
-  constructor(kind: ApiErrorKind) {
-    super(MESSAGES[kind]);
+  /** `message` só para erros conhecidos e seguros da API (ver `KNOWN_API_ERRORS`). */
+  constructor(kind: ApiErrorKind, message?: string) {
+    super(message ?? MESSAGES[kind]);
     this.name = 'ApiError';
     this.kind = kind;
   }
@@ -32,6 +33,15 @@ function kindFromStatus(status: number): ApiErrorKind {
   if (status === 400) return 'bad-request';
   return 'unavailable';
 }
+
+/** Códigos de erro da API com texto próprio para o usuário. Os demais usam a mensagem do tipo. */
+const KNOWN_API_ERRORS: Record<string, string> = {
+  AI_NOT_CONFIGURED: 'O modelo de IA não está configurado no servidor (OLLAMA_MODEL).',
+  SELLER_NOT_FOUND: 'Vendedor não encontrado. Confira o ID informado.',
+};
+
+/** A análise roda um modelo local e leva dezenas de segundos. */
+const AI_TIMEOUT_MS = 180_000;
 
 export type QueryParams = Record<string, string | number | undefined>;
 
@@ -56,6 +66,41 @@ export async function apiGet<T>(
   }
 
   if (!response.ok) throw new ApiError(kindFromStatus(response.status));
+
+  const parsed = schema.safeParse(await response.json().catch(() => undefined));
+  if (!parsed.success) throw new ApiError('invalid-response');
+  return parsed.data;
+}
+
+/** POST com corpo JSON, para os endpoints de IA (execução, não consulta). */
+export async function apiPost<T>(
+  path: string,
+  body: unknown,
+  schema: z.ZodType<T>,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<T> {
+  const timeout = AbortSignal.timeout(AI_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetch(new URL(`${BASE_URL}${path}`), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError(timeout.aborted ? 'timeout' : 'unavailable');
+  }
+
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => undefined);
+    const code = (payload as { error?: { code?: unknown } } | undefined)?.error?.code;
+    throw new ApiError(
+      kindFromStatus(response.status),
+      typeof code === 'string' ? KNOWN_API_ERRORS[code] : undefined,
+    );
+  }
 
   const parsed = schema.safeParse(await response.json().catch(() => undefined));
   if (!parsed.success) throw new ApiError('invalid-response');
