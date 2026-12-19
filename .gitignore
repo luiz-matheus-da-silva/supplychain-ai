@@ -33,3 +33,5 @@ Thumbs.db
 # Temporary
 .tmp/
 temp/
+# Imagens de divulgação (LinkedIn), só locais
+docs/screenshots/linkedin/
