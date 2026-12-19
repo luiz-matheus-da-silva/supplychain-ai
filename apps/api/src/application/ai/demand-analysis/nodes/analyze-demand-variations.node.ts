@@ -1,6 +1,7 @@
 import { InvalidDemandAnalysisOutputError } from '../../errors.js';
 import type { DemandAnalysisChain } from '../../ports/demand-analysis-chain.port.js';
 import type { DemandAnalysisStateType } from '../demand-analysis.state.js';
+import { findDemandAnalysisProblems } from '../rules/demand-analysis-numbers.js';
 
 const MAX_ATTEMPTS = 2;
 
@@ -36,6 +37,17 @@ export function createAnalyzeDemandVariationsNode(chain: DemandAnalysisChain) {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
         const analysis = await chain.invoke(input);
+
+        // O prompt pede que o modelo copie os números, cite só categorias recebidas e descreva o
+        // passado; aqui as três regras são conferidas em código (percentual, categoria, previsão).
+        const problems = findDemandAnalysisProblems(
+          analysis,
+          state.variations,
+          state.request.category,
+        );
+        if (problems.length > 0) {
+          throw new InvalidDemandAnalysisOutputError(problems.join(' '));
+        }
 
         return { analysis, status: 'completed' as const };
       } catch (error) {

@@ -153,6 +153,45 @@ describe('DemandAnalysisGraph', () => {
     expect(result.error).toMatch(/Falha na comunicação com o modelo: connect ECONNREFUSED/);
   });
 
+  describe('validação da resposta do modelo', () => {
+    const withText = (summary: string) => ({ ...demandAnalysis, summary });
+
+    it('trata percentual inventado como saída inválida: tenta de novo e conclui com a resposta certa', async () => {
+      const { graph, fakeChain } = setup();
+      fakeChain.invoke
+        .mockResolvedValueOnce(withText('Os itens cresceram 73,5%.'))
+        .mockResolvedValueOnce(withText('Os itens cresceram 50%.'));
+
+      const result = await graph.invoke({ request: demandRequest });
+
+      expect(fakeChain.invoke).toHaveBeenCalledTimes(2);
+      expect(result.status).toBe('completed');
+      expect(result.analysis?.summary).toBe('Os itens cresceram 50%.');
+    });
+
+    it('degrada quando o modelo insiste em tom de previsão, e o motivo fica no erro', async () => {
+      const { graph, fakeChain } = setup();
+      fakeChain.invoke.mockResolvedValue(withText('A demanda vai crescer no próximo semestre.'));
+
+      const result = await graph.invoke({ request: demandRequest });
+
+      expect(fakeChain.invoke).toHaveBeenCalledTimes(2);
+      expect(result.status).toBe('failed');
+      expect(result.error).toMatch(/Tom de previsão/);
+      expect(result.analysis).toBeNull();
+    });
+
+    it('rejeita categoria que não estava nos dados', async () => {
+      const { graph, fakeChain } = setup();
+      fakeChain.invoke.mockResolvedValue(withText('A categoria brinquedos_jogos explodiu.'));
+
+      const result = await graph.invoke({ request: demandRequest });
+
+      expect(result.status).toBe('failed');
+      expect(result.error).toMatch(/Categorias que não estavam nos dados: brinquedos_jogos/);
+    });
+  });
+
   it('propaga o erro do banco, que não é "amostra insuficiente"', async () => {
     const { graph, repo } = setup();
     repo.getMonthRows.mockRejectedValue(new Error('banco fora do ar'));
