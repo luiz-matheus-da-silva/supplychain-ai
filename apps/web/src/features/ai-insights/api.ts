@@ -70,7 +70,72 @@ const deliveryReportSchema = z.object({
   degraded: degradedSchema,
 });
 
+const peerComparisonSchema = z.object({
+  peerCount: z.number(),
+  peerMedian: z.number(),
+  peerP25: z.number(),
+  peerP75: z.number(),
+  differenceVsMedian: z.number(),
+  betterThanPeersPercent: z.number(),
+});
+
+const trendDirectionSchema = z.enum(['improving', 'worsening', 'stable', 'insufficient']);
+
+const quarterPointSchema = z.object({
+  quarter: z.string(),
+  eligibleDeliveredOrders: z.number(),
+  lateDeliveredOrders: z.number(),
+  lateDeliveryRate: z.number().nullable(),
+  reviewCount: z.number(),
+  averageReviewScore: z.number().nullable(),
+});
+
+const punctualityGroupSchema = z.object({
+  reviewCount: z.number(),
+  averageScore: z.number().nullable(),
+});
+
+// Comparação com os outros vendedores, notas e tendência. Calculado pela aplicação, nunca pelo modelo.
+const sellerInsightsSchema = z.object({
+  benchmark: z.object({
+    lateDeliveryRate: peerComparisonSchema.nullable(),
+    averageReviewScore: peerComparisonSchema.nullable(),
+  }),
+  scoreDistribution: z.object({
+    totalReviews: z.number(),
+    counts: z.object({
+      '1': z.number(),
+      '2': z.number(),
+      '3': z.number(),
+      '4': z.number(),
+      '5': z.number(),
+    }),
+    negativeShare: z.number().nullable(),
+    neutralShare: z.number().nullable(),
+    positiveShare: z.number().nullable(),
+  }),
+  scoreByPunctuality: z.object({
+    onTime: punctualityGroupSchema,
+    late: punctualityGroupSchema,
+    gap: z.number().nullable(),
+  }),
+  trend: z.object({
+    quarters: z.array(quarterPointSchema),
+    lateDeliveryRate: z.object({
+      direction: trendDirectionSchema,
+      changePp: z.number().nullable(),
+    }),
+    averageReviewScore: z.object({
+      direction: trendDirectionSchema,
+      change: z.number().nullable(),
+    }),
+  }),
+  limitations: z.array(z.string()),
+});
+
 const sellerReportSchema = z.object({
+  // `null` só quando a amostra é insuficiente (os insights nem são consultados).
+  insights: sellerInsightsSchema.nullable(),
   metrics: z.object({
     sellerId: z.string(),
     city: z.string().nullable(),
@@ -102,6 +167,9 @@ export type DeliveryReport = z.infer<typeof deliveryReportSchema>;
 export type DeliveryBreakdowns = z.infer<typeof deliveryBreakdownsSchema>;
 export type DeliveryBreakdown = z.infer<typeof deliveryBreakdownSchema>;
 export type DeliveryGroup = z.infer<typeof deliveryGroupSchema>;
+export type SellerInsights = z.infer<typeof sellerInsightsSchema>;
+export type PeerComparison = z.infer<typeof peerComparisonSchema>;
+export type TrendDirection = z.infer<typeof trendDirectionSchema>;
 export type SellerReport = z.infer<typeof sellerReportSchema>;
 
 export interface Period {

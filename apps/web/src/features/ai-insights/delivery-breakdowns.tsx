@@ -1,4 +1,4 @@
-import { ChevronRight, MapPin, Route } from 'lucide-react';
+import { MapPin, Route } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Bar, BarChart, LabelList, ReferenceLine, XAxis, YAxis } from 'recharts';
 
@@ -14,27 +14,22 @@ import {
 import { formatInteger, formatPercent, formatPoints, MISSING } from '@/lib/format';
 
 import type { DeliveryBreakdown, DeliveryBreakdowns, DeliveryGroup } from './api';
-import { IconTile, Panel } from './report-parts';
+import { IconTile, Panel, TableDetails, TooltipBox } from './report-parts';
 
 const ROW_HEIGHT = 40;
 
 function GroupTooltip({ group }: { group: DeliveryGroup }) {
   return (
-    <div className="grid gap-1 rounded-lg border bg-popover px-3 py-2 text-xs shadow-xl tabular-nums">
-      <p className="font-medium text-foreground">{group.key}</p>
-      <p className="text-muted-foreground">
-        {formatInteger(group.lateDeliveredOrders)} atrasos em{' '}
-        {formatInteger(group.totalDeliveredOrders)} entregas
-      </p>
-      <p className="text-muted-foreground">
-        {formatPoints(group.differenceVsNationalPp)} vs. média nacional
-      </p>
-      {group.shareOfLateOrders !== null && (
-        <p className="text-muted-foreground">
-          {formatPercent(group.shareOfLateOrders)} dos atrasos nacionais
-        </p>
-      )}
-    </div>
+    <TooltipBox
+      title={group.key}
+      lines={[
+        `${formatInteger(group.lateDeliveredOrders)} atrasos em ${formatInteger(group.totalDeliveredOrders)} entregas`,
+        `${formatPoints(group.differenceVsNationalPp)} vs. média nacional`,
+        ...(group.shareOfLateOrders === null
+          ? []
+          : [`${formatPercent(group.shareOfLateOrders)} dos atrasos nacionais`]),
+      ]}
+    />
   );
 }
 
@@ -190,18 +185,9 @@ function BreakdownBlock({
             mínima, do pior para o melhor
             {omittedGroups > 0 && `; ${formatInteger(omittedGroups)} abaixo da amostra mínima`}.
           </p>
-          <details className="group text-xs">
-            <summary className="flex w-fit cursor-pointer items-center gap-1 text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-              <ChevronRight
-                aria-hidden
-                className="size-3.5 transition-transform group-open:rotate-90"
-              />
-              Ver como tabela
-            </summary>
-            <div className="pt-2">
-              <BreakdownTable groups={groups} />
-            </div>
-          </details>
+          <TableDetails>
+            <BreakdownTable groups={groups} />
+          </TableDetails>
         </>
       )}
     </section>

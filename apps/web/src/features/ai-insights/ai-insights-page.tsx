@@ -39,6 +39,7 @@ import {
 import { AnalysisError, AnalysisReport, ReportSkeleton, type Level } from './analysis-report';
 import { DeliveryBreakdownsSection } from './delivery-breakdowns';
 import { OnTimeLateBar, ScoreBar, type Kpi } from './report-parts';
+import { SellerInsightsSection } from './seller-insights';
 import {
   useDeliveryAnalysis,
   useSellerAnalysis,
@@ -242,6 +243,11 @@ function SellerTab({ from, to }: { from?: string | undefined; to?: string | unde
           analysis={report.analysis}
           level={report.analysis ? PERFORMANCE_LEVELS[report.analysis.performanceLevel] : undefined}
           kpis={sellerKpis(report)}
+          charts={
+            report.insights && (
+              <SellerInsightsSection insights={report.insights} metrics={report.metrics} />
+            )
+          }
           insufficientText="O vendedor tem poucos pedidos no período para uma conclusão responsável, então o modelo não foi chamado."
         />
       )}

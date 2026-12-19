@@ -537,6 +537,130 @@ describe('AI Insights', () => {
     expect(screen.getByText('Desempenho moderado')).toBeInTheDocument();
   });
 
+  describe('insights do vendedor', () => {
+    const runSeller = async (body: unknown) => {
+      mockApi({ '/api/ai/seller-analysis': () => ({ body }) });
+      renderApp('/ai-insights');
+      await userEvent.click(screen.getByRole('tab', { name: 'Seller Intelligence' }));
+      await userEvent.type(screen.getByLabelText('ID do vendedor'), 'seller-1');
+      await run();
+    };
+
+    it('compara com os outros vendedores, com a posição e a diferença para a mediana', async () => {
+      await runSeller(fixtures.sellerReport);
+
+      expect(await screen.findByText('Comparação com os outros vendedores')).toBeInTheDocument();
+      expect(screen.getAllByText('Taxa de atraso').length).toBeGreaterThan(1);
+      expect(screen.getAllByText(/Melhor que/)).toHaveLength(2);
+      expect(screen.getByText(/\+2 p\.p\. em relação à mediana de 10%/)).toBeInTheDocument();
+      expect(screen.getByText('35%')).toBeInTheDocument();
+      expect(screen.getByText(/dos 40 outros vendedores/)).toBeInTheDocument();
+    });
+
+    it('mostra a distribuição das notas e a nota por prazo como associação, não causa', async () => {
+      await runSeller(fixtures.sellerReport);
+
+      expect(await screen.findByText('Distribuição das notas')).toBeInTheDocument();
+      expect(screen.getByText('Negativas (1 e 2)')).toBeInTheDocument();
+      expect(screen.getByText('15%')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          (_, element) =>
+            element?.tagName === 'P' &&
+            /2 pontos menor nos pedidos entregues com atraso/.test(element.textContent ?? ''),
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/não prova de causa/)).toBeInTheDocument();
+      // A tabela alternativa traz os números exatos.
+      const row = screen.getByRole('row', { name: /Nota 5/ });
+      expect(within(row).getByText('50')).toBeInTheDocument();
+    });
+
+    it('mostra a evolução por trimestre, a direção da tendência e trimestre sem amostra como traço', async () => {
+      await runSeller(fixtures.sellerReport);
+
+      expect(await screen.findByText('Evolução por trimestre')).toBeInTheDocument();
+      expect(screen.getAllByText('Piorando')).toHaveLength(2);
+      expect(screen.getByText(/\+20 p\.p\. no período recente/)).toBeInTheDocument();
+      const sparse = screen.getByRole('row', { name: /2018-T1/ });
+      // Sem amostra a taxa e a nota não viram 0: aparecem como traço.
+      expect(within(sparse).getAllByText('—')).toHaveLength(2);
+    });
+
+    it('mantém os gráficos quando a IA degrada', async () => {
+      await runSeller({
+        ...fixtures.sellerReport,
+        analysis: null,
+        degraded: { reason: 'A interpretação por IA não foi concluída.' },
+      });
+
+      expect(await screen.findByText('Análise não concluída')).toBeInTheDocument();
+      expect(screen.getByText('Comparação com os outros vendedores')).toBeInTheDocument();
+      expect(screen.getByText('Evolução por trimestre')).toBeInTheDocument();
+    });
+
+    it('não mostra os gráficos quando a amostra é insuficiente', async () => {
+      await runSeller({
+        ...fixtures.sellerReport,
+        insights: null,
+        analysis: null,
+        sufficiency: { status: 'insufficient', isSufficient: false, reasons: ['Poucos pedidos.'] },
+      });
+
+      expect(await screen.findByText('Amostra insuficiente')).toBeInTheDocument();
+      expect(screen.queryByText('Comparação com os outros vendedores')).not.toBeInTheDocument();
+      expect(screen.queryByText('Evolução por trimestre')).not.toBeInTheDocument();
+    });
+
+    it('explica quando não há base para comparar e quando a tendência é insuficiente', async () => {
+      await runSeller({
+        ...fixtures.sellerReport,
+        insights: {
+          ...fixtures.sellerInsights,
+          benchmark: { lateDeliveryRate: null, averageReviewScore: null },
+          scoreByPunctuality: {
+            onTime: { reviewCount: 5, averageScore: null },
+            late: { reviewCount: 2, averageScore: null },
+            gap: null,
+          },
+          trend: {
+            ...fixtures.sellerInsights.trend,
+            quarters: [fixtures.sellerInsights.trend.quarters[0]],
+            lateDeliveryRate: { direction: 'insufficient', changePp: null },
+            averageReviewScore: { direction: 'insufficient', change: null },
+          },
+        },
+      });
+
+      expect(
+        await screen.findByText(/Não há base para comparar este vendedor/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Sem base para comparar: é preciso ao menos 10 avaliações/),
+      ).toBeInTheDocument();
+      expect(screen.getAllByText('Sem base para tendência')).toHaveLength(2);
+      expect(screen.getAllByText(/Só há um trimestre com pedidos/)).toHaveLength(2);
+    });
+
+    it('sem avaliações não inventa distribuição', async () => {
+      await runSeller({
+        ...fixtures.sellerReport,
+        insights: {
+          ...fixtures.sellerInsights,
+          scoreDistribution: {
+            totalReviews: 0,
+            counts: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+            negativeShare: null,
+            neutralShare: null,
+            positiveShare: null,
+          },
+        },
+      });
+
+      expect(await screen.findByText('Nenhuma avaliação neste período.')).toBeInTheDocument();
+    });
+  });
+
   it('informa quando o vendedor não existe', async () => {
     mockApi({
       '/api/ai/seller-analysis': () => ({

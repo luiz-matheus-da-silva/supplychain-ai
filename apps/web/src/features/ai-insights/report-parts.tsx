@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import { ChevronRight, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -137,5 +137,62 @@ export function ScoreBar({ score, max = 5 }: { score: number; max?: number }) {
     >
       <span className="block h-full rounded-full bg-warning/80" style={{ width: `${pct}%` }} />
     </div>
+  );
+}
+
+/**
+ * Alternativa em tabela de um gráfico (acessibilidade e conferência dos números exatos).
+ * Fechada por padrão; o conteúdo continua no DOM.
+ */
+export function TableDetails({ children }: { children: ReactNode }) {
+  return (
+    <details className="group text-xs">
+      <summary className="flex w-fit cursor-pointer items-center gap-1 text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <ChevronRight aria-hidden className="size-3.5 transition-transform group-open:rotate-90" />
+        Ver como tabela
+      </summary>
+      <div className="pt-2">{children}</div>
+    </details>
+  );
+}
+
+/** Caixa do tooltip dos gráficos: um título e linhas de texto. */
+export function TooltipBox({ title, lines }: { title: string; lines: string[] }) {
+  return (
+    <div className="grid gap-1 rounded-lg border bg-popover px-3 py-2 text-xs shadow-xl tabular-nums">
+      <p className="font-medium text-foreground">{title}</p>
+      {lines.map((line) => (
+        <p key={line} className="text-muted-foreground">
+          {line}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** Bloco de um gráfico dentro de um painel: título com ícone e conteúdo. */
+export function ChartBlock({
+  title,
+  icon,
+  aside,
+  children,
+}: {
+  title: string;
+  icon: LucideIcon;
+  /** Algo à direita do título (ex.: selo de direção da tendência). */
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="min-w-0 space-y-3 rounded-xl border bg-card p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+          <IconTile icon={icon} className="size-6" />
+          {title}
+        </h3>
+        {aside}
+      </div>
+      {children}
+    </section>
   );
 }

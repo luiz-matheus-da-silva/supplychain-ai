@@ -230,7 +230,74 @@ export const deliveryReport = {
   degraded: null,
 };
 
+const peerComparison = {
+  peerCount: 40,
+  peerMedian: 10,
+  peerP25: 6,
+  peerP75: 14,
+  differenceVsMedian: 2,
+  betterThanPeersPercent: 35,
+};
+
+export const sellerInsights = {
+  benchmark: {
+    lateDeliveryRate: peerComparison,
+    averageReviewScore: {
+      peerCount: 38,
+      peerMedian: 4.1,
+      peerP25: 3.8,
+      peerP75: 4.4,
+      differenceVsMedian: 0.2,
+      betterThanPeersPercent: 62.5,
+    },
+  },
+  scoreDistribution: {
+    totalReviews: 100,
+    counts: { '1': 10, '2': 5, '3': 10, '4': 25, '5': 50 },
+    negativeShare: 15,
+    neutralShare: 10,
+    positiveShare: 75,
+  },
+  scoreByPunctuality: {
+    onTime: { reviewCount: 80, averageScore: 4.5 },
+    late: { reviewCount: 12, averageScore: 2.5 },
+    gap: 2,
+  },
+  trend: {
+    quarters: [
+      {
+        quarter: '2017-T4',
+        eligibleDeliveredOrders: 40,
+        lateDeliveredOrders: 4,
+        lateDeliveryRate: 10,
+        reviewCount: 35,
+        averageReviewScore: 4.4,
+      },
+      {
+        quarter: '2018-T1',
+        eligibleDeliveredOrders: 4,
+        lateDeliveredOrders: 2,
+        lateDeliveryRate: null,
+        reviewCount: 3,
+        averageReviewScore: null,
+      },
+      {
+        quarter: '2018-T2',
+        eligibleDeliveredOrders: 50,
+        lateDeliveredOrders: 15,
+        lateDeliveryRate: 30,
+        reviewCount: 40,
+        averageReviewScore: 3.9,
+      },
+    ],
+    lateDeliveryRate: { direction: 'worsening', changePp: 20 },
+    averageReviewScore: { direction: 'worsening', change: -0.5 },
+  },
+  limitations: ['Nota por prazo e tendência mostram associação, não causa.'],
+};
+
 export const sellerReport = {
+  insights: sellerInsights,
   metrics: {
     sellerId: 'seller-1',
     city: 'sao paulo',
