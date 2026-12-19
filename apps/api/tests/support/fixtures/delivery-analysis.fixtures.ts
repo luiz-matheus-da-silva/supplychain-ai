@@ -1,6 +1,7 @@
 import type { DeliveryMetrics } from '#src/application/analytics/models/analytics.types.js';
 import type { DataSufficiencyResult } from '#src/application/ai/delivery-analysis/rules/data-sufficiency.js';
 import type { DeliveryAnalysisMetrics } from '#src/application/ai/delivery-analysis/rules/delivery-analysis.metrics.js';
+import { buildDeliveryBreakdowns } from '#src/application/ai/delivery-analysis/rules/delivery-breakdown.js';
 import type { DeliveryAnalysis } from '#src/application/ai/delivery-analysis/schemas/delivery-analysis.schema.js';
 
 // Dados de exemplo compartilhados pelos testes de análise de entregas.
@@ -33,6 +34,10 @@ export const deliverySufficiency: DataSufficiencyResult = {
   isSufficient: false,
   reasons: ['Amostra de 100 pedidos; o recomendado é 385.'],
 };
+
+// Recortes para `deliveryMetrics` quando nenhuma UF ou rota tem amostra mínima (as linhas do
+// repositório falso padrão são vazias). Passa pela mesma regra pura do workflow real.
+export const emptyDeliveryBreakdowns = buildDeliveryBreakdowns([], deliveryMetrics);
 
 export const deliveryAnalysis: DeliveryAnalysis = {
   summary: 'Resumo de teste.',

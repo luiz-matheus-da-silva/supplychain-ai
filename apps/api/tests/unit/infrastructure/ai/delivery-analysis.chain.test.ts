@@ -55,7 +55,9 @@ describe('createDeliveryAnalysisChain', () => {
 
     const limitations = '- Amostra de 100 pedidos; o recomendado é 385.';
 
-    const result = await chain.invoke({ metrics, limitations });
+    const breakdowns = JSON.stringify({ customerState: { groups: [{ key: 'AL' }] } }, null, 2);
+
+    const result = await chain.invoke({ metrics, breakdowns, limitations });
 
     // A saída do "modelo" atravessa a cadeia intacta.
     expect(result).toEqual(deliveryAnalysis);
@@ -77,7 +79,11 @@ describe('createDeliveryAnalysisChain', () => {
     });
 
     await expect(
-      createDeliveryAnalysisChain(model).invoke({ metrics: '{}', limitations: '-' }),
+      createDeliveryAnalysisChain(model).invoke({
+        metrics: '{}',
+        breakdowns: '{}',
+        limitations: '-',
+      }),
     ).rejects.toBeInstanceOf(InvalidDeliveryAnalysisOutputError);
   });
 
@@ -87,7 +93,11 @@ describe('createDeliveryAnalysisChain', () => {
     });
 
     await expect(
-      createDeliveryAnalysisChain(model).invoke({ metrics: '{}', limitations: '-' }),
+      createDeliveryAnalysisChain(model).invoke({
+        metrics: '{}',
+        breakdowns: '{}',
+        limitations: '-',
+      }),
     ).rejects.toThrow('ECONNREFUSED');
   });
 });

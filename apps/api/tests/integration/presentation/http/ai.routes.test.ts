@@ -14,10 +14,12 @@ import {
   deliveryAnalysis,
   deliveryAnalysisMetrics,
   deliverySufficiency,
+  emptyDeliveryBreakdowns,
 } from '../../../support/fixtures/delivery-analysis.fixtures.js';
 
 const report: DeliveryAnalysisReport = {
   metrics: deliveryAnalysisMetrics,
+  breakdowns: emptyDeliveryBreakdowns,
   sufficiency: deliverySufficiency,
   analysis: deliveryAnalysis,
   degraded: null,
@@ -71,6 +73,7 @@ describe('POST /api/ai/delivery-analysis', () => {
   it('devolve 200 com analysis nulo e os motivos quando a amostra é insuficiente', async () => {
     const insufficientReport: DeliveryAnalysisReport = {
       metrics: { ...deliveryAnalysisMetrics, totalDeliveredOrders: 0, onTimeDeliveryRate: null },
+      breakdowns: null,
       sufficiency: {
         status: 'insufficient',
         isSufficient: false,

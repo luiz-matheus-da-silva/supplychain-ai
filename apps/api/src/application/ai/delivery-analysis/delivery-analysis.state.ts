@@ -3,6 +3,7 @@ import { Annotation } from '@langchain/langgraph';
 import type { AnalyticsDateFilter } from '../../analytics/models/analytics.types.js';
 
 import type { DataSufficiencyResult } from './rules/data-sufficiency.js';
+import type { DeliveryBreakdowns } from './rules/delivery-breakdown.js';
 import type { DeliveryAnalysisMetrics } from './rules/delivery-analysis.metrics.js';
 import type { DeliveryAnalysis } from './schemas/delivery-analysis.schema.js';
 
@@ -10,6 +11,7 @@ export type DeliveryAnalysisStatus =
   | 'pending'
   | 'collecting_metrics'
   | 'metrics_collected'
+  | 'breakdowns_collected'
   | 'analyzing_metrics'
   // Final do caminho sem IA: a amostra era insuficiente e o modelo não foi chamado.
   | 'insufficient_data'
@@ -42,6 +44,13 @@ export const DeliveryAnalysisState = Annotation.Root({
   // Indicadores do repositório + percentuais derivados calculados em código
   // (preenchido pelo nó de coleta).
   metrics: Annotation<DeliveryAnalysisMetrics | null>({
+    value: (_, next) => next,
+    default: () => null,
+  }),
+
+  // Recortes geográficos (UF do cliente e rota), calculados em código. Ficam `null` no caminho
+  // sem IA, porque a amostra insuficiente nem chega a consultá-los.
+  breakdowns: Annotation<DeliveryBreakdowns | null>({
     value: (_, next) => next,
     default: () => null,
   }),

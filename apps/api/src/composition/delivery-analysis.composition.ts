@@ -1,3 +1,4 @@
+import type { DeliveryBreakdownsRepository } from '../application/analytics/ports/delivery-breakdowns.repository.js';
 import type { AnalyticsRepository } from '../application/analytics/ports/analytics.repository.js';
 import { createDeliveryAnalysisGraph } from '../application/ai/delivery-analysis/delivery-analysis.graph.js';
 import {
@@ -7,6 +8,7 @@ import {
 } from '../application/ai/use-cases/run-delivery-analysis.js';
 
 import { PostgresAnalyticsRepository } from '../infrastructure/analytics/repositories/postgres-analytics.repository.js';
+import { PostgresDeliveryBreakdownsRepository } from '../infrastructure/analytics/repositories/postgres-delivery-breakdowns.repository.js';
 import { createDeliveryAnalysisChain } from '../infrastructure/ai/chains/delivery-analysis.chain.js';
 import { createOllamaClient } from '../infrastructure/ai/ollama.client.js';
 
@@ -15,9 +17,9 @@ import { createOllamaClient } from '../infrastructure/ai/ollama.client.js';
  *
  * É o único lugar que conhece as implementações concretas e as liga:
  *
- *   PostgresAnalyticsRepository ─┐
- *                                ├─► createDeliveryAnalysisGraph ─► grafo compilado
- *   Ollama ─► chain LangChain ───┘
+ *   PostgresAnalyticsRepository ──────────┐
+ *   PostgresDeliveryBreakdownsRepository ─┼─► createDeliveryAnalysisGraph ─► grafo compilado
+ *   Ollama ─► chain LangChain ────────────┘
  *
  * O resto do código depende apenas de interfaces (portas).
  *
@@ -27,6 +29,7 @@ import { createOllamaClient } from '../infrastructure/ai/ollama.client.js';
  */
 export function createDeliveryAnalysisWorkflow(
   analyticsRepository: AnalyticsRepository = new PostgresAnalyticsRepository(),
+  deliveryBreakdownsRepository: DeliveryBreakdownsRepository = new PostgresDeliveryBreakdownsRepository(),
 ): DeliveryAnalysisGraph {
   // 1. Cliente do modelo local. Lança AiServiceNotConfiguredError sem OLLAMA_MODEL.
   const model = createOllamaClient();
@@ -35,15 +38,16 @@ export function createDeliveryAnalysisWorkflow(
   const chain = createDeliveryAnalysisChain(model);
 
   // 3. Grafo LangGraph, recebendo as dependências por injeção.
-  return createDeliveryAnalysisGraph({ analyticsRepository, chain });
+  return createDeliveryAnalysisGraph({ analyticsRepository, deliveryBreakdownsRepository, chain });
 }
 
 /** Monta o caso de uso que a camada HTTP chama (grafo + tradução do resultado). */
 export function createDeliveryAnalysisRunner(
   analyticsRepository?: AnalyticsRepository,
+  deliveryBreakdownsRepository?: DeliveryBreakdownsRepository,
 ): DeliveryAnalysisRunner {
   return new RunDeliveryAnalysis(
-    createDeliveryAnalysisWorkflow(analyticsRepository),
+    createDeliveryAnalysisWorkflow(analyticsRepository, deliveryBreakdownsRepository),
     // Detalhe técnico da falha só no log; a resposta HTTP leva uma mensagem controlada.
     (detail) => console.warn('[ai] delivery-analysis degradada:', detail),
   );
@@ -58,11 +62,12 @@ export function createDeliveryAnalysisRunner(
  */
 export function createLazyDeliveryAnalysisRunner(
   analyticsRepository?: AnalyticsRepository,
+  deliveryBreakdownsRepository?: DeliveryBreakdownsRepository,
 ): () => DeliveryAnalysisRunner {
   let runner: DeliveryAnalysisRunner | undefined;
 
   return () => {
-    runner ??= createDeliveryAnalysisRunner(analyticsRepository);
+    runner ??= createDeliveryAnalysisRunner(analyticsRepository, deliveryBreakdownsRepository);
     return runner;
   };
 }

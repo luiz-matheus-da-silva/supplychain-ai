@@ -1,6 +1,7 @@
 import { createOllamaClient } from '../../infrastructure/ai/ollama.client.js';
 import { createDeliveryAnalysisChain } from '../../infrastructure/ai/chains/delivery-analysis.chain.js';
 import { buildDeliveryAnalysisMetrics } from '../../application/ai/delivery-analysis/rules/delivery-analysis.metrics.js';
+import { buildDeliveryBreakdowns } from '../../application/ai/delivery-analysis/rules/delivery-breakdown.js';
 import { DeliveryAnalysisSchema } from '../../application/ai/delivery-analysis/schemas/delivery-analysis.schema.js';
 import { runCli } from '../shared/run-cli.js';
 
@@ -20,10 +21,21 @@ async function smokeDeliveryAnalysis(): Promise<void> {
     averageDeliveryDays: 12.4,
   });
 
+  // Recortes simulados, passando pela mesma regra pura do workflow real.
+  const breakdowns = buildDeliveryBreakdowns(
+    [
+      { dimension: 'customerState', key: 'AL', totalDeliveredOrders: 120, lateDeliveredOrders: 50 },
+      { dimension: 'customerState', key: 'SP', totalDeliveredOrders: 500, lateDeliveredOrders: 70 },
+      { dimension: 'route', key: 'SP→AL', totalDeliveredOrders: 100, lateDeliveredOrders: 42 },
+    ],
+    metrics,
+  );
+
   console.log('Iniciando análise de entregas...\n');
 
   const result = await chain.invoke({
     metrics: JSON.stringify(metrics, null, 2),
+    breakdowns: JSON.stringify(breakdowns, null, 2),
     limitations: 'Nenhuma ressalva de amostra.',
   });
 

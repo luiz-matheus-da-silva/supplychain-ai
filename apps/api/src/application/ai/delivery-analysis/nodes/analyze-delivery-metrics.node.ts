@@ -22,12 +22,13 @@ const MAX_ATTEMPTS = 2;
 export function createAnalyzeDeliveryMetricsNode(chain: DeliveryAnalysisChain) {
   return async function analyzeDeliveryMetrics(state: DeliveryAnalysisStateType) {
     // Guarda defensiva: este nó depende do nó anterior ter preenchido `metrics`.
-    if (!state.metrics || !state.sufficiency) {
-      throw new Error('Métricas e suficiência são necessárias para realizar a análise.');
+    if (!state.metrics || !state.sufficiency || !state.breakdowns) {
+      throw new Error('Métricas, suficiência e recortes são necessários para realizar a análise.');
     }
 
     const input = {
       metrics: JSON.stringify(state.metrics, null, 2),
+      breakdowns: JSON.stringify(state.breakdowns, null, 2),
       limitations:
         state.sufficiency.reasons.length > 0
           ? state.sufficiency.reasons.map((reason) => `- ${reason}`).join('\n')

@@ -6,12 +6,19 @@ import {
 } from '../degraded.js';
 import type { createDeliveryAnalysisGraph } from '../delivery-analysis/delivery-analysis.graph.js';
 import type { DataSufficiencyResult } from '../delivery-analysis/rules/data-sufficiency.js';
+import type { DeliveryBreakdowns } from '../delivery-analysis/rules/delivery-breakdown.js';
 import type { DeliveryAnalysisMetrics } from '../delivery-analysis/rules/delivery-analysis.metrics.js';
 import type { DeliveryAnalysis } from '../delivery-analysis/schemas/delivery-analysis.schema.js';
 
 /** O que o chamador (ex.: a rota HTTP) recebe ao final da análise. */
 export interface DeliveryAnalysisReport {
   metrics: DeliveryAnalysisMetrics;
+  /**
+   * Onde os atrasos se concentram (UF do cliente e rota), calculado em código. `null` só no
+   * caminho de amostra insuficiente. Continua presente quando a IA degrada: a parte útil é
+   * determinística e não depende do modelo.
+   */
+  breakdowns: DeliveryBreakdowns | null;
   /** Veredito sobre a amostra. Quando `limited`, a análise deve ser lida com ressalvas. */
   sufficiency: DataSufficiencyResult;
   /**
@@ -64,6 +71,7 @@ export class RunDeliveryAnalysis implements DeliveryAnalysisRunner {
     if (state.status === 'insufficient_data') {
       return {
         metrics: state.metrics,
+        breakdowns: null,
         sufficiency: state.sufficiency,
         analysis: null,
         degraded: null,
@@ -77,18 +85,20 @@ export class RunDeliveryAnalysis implements DeliveryAnalysisRunner {
 
       return {
         metrics: state.metrics,
+        breakdowns: state.breakdowns,
         sufficiency: state.sufficiency,
         analysis: null,
         degraded: AI_INTERPRETATION_NOT_COMPLETED,
       };
     }
 
-    if (!state.analysis) {
+    if (!state.analysis || !state.breakdowns) {
       throw new Error('O workflow terminou sem produzir métricas e análise.');
     }
 
     return {
       metrics: state.metrics,
+      breakdowns: state.breakdowns,
       sufficiency: state.sufficiency,
       analysis: state.analysis,
       degraded: null,

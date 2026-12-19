@@ -15,6 +15,8 @@ export interface DeliveryAnalysisChain {
   invoke(input: {
     /** Métricas do período, em JSON. */
     metrics: string;
+    /** Recortes geográficos (UF do cliente e rota) e suas ressalvas, em JSON. */
+    breakdowns: string;
     /** Ressalvas da verificação de suficiência, em texto. */
     limitations: string;
   }): Promise<DeliveryAnalysis>;

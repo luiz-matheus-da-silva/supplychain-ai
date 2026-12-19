@@ -8,11 +8,13 @@ import {
 } from '#src/application/ai/use-cases/run-delivery-analysis.js';
 
 import { createFakeAnalyticsRepository } from '../../../../support/fakes/fake-analytics-repository.js';
+import { createFakeDeliveryBreakdownsRepository } from '../../../../support/fakes/fake-delivery-breakdowns-repository.js';
 import { createFakeDeliveryAnalysisChain } from '../../../../support/fakes/fake-delivery-analysis-chain.js';
 import {
   deliveryAnalysis,
   deliveryAnalysisMetrics,
   deliverySufficiency,
+  emptyDeliveryBreakdowns,
   deliveryMetrics,
   deliveryRequest,
 } from '../../../../support/fixtures/delivery-analysis.fixtures.js';
@@ -22,13 +24,18 @@ describe('RunDeliveryAnalysis', () => {
     // Usa o grafo REAL com dependências falsas: testa o caso de uso de ponta a ponta.
     const { repository } = createFakeAnalyticsRepository(deliveryMetrics);
     const { chain } = createFakeDeliveryAnalysisChain(deliveryAnalysis);
-    const graph = createDeliveryAnalysisGraph({ analyticsRepository: repository, chain });
+    const graph = createDeliveryAnalysisGraph({
+      analyticsRepository: repository,
+      deliveryBreakdownsRepository: createFakeDeliveryBreakdownsRepository().repository,
+      chain,
+    });
 
     const report = await new RunDeliveryAnalysis(graph).execute(deliveryRequest);
 
     // Campos de controle do State (status, error) não vazam para o chamador.
     expect(report).toEqual({
       metrics: deliveryAnalysisMetrics,
+      breakdowns: emptyDeliveryBreakdowns,
       sufficiency: deliverySufficiency,
       analysis: deliveryAnalysis,
       degraded: null,
@@ -38,6 +45,7 @@ describe('RunDeliveryAnalysis', () => {
   it('usa um filtro vazio quando nenhum período é informado', async () => {
     const invoke = vi.fn().mockResolvedValue({
       metrics: deliveryAnalysisMetrics,
+      breakdowns: emptyDeliveryBreakdowns,
       sufficiency: deliverySufficiency,
       analysis: deliveryAnalysis,
     });
@@ -67,7 +75,11 @@ describe('RunDeliveryAnalysis', () => {
     const { repository } = createFakeAnalyticsRepository(deliveryMetrics);
     const { chain, invoke } = createFakeDeliveryAnalysisChain(deliveryAnalysis);
     invoke.mockRejectedValue(new Error('connect ECONNREFUSED 127.0.0.1:11434'));
-    const graph = createDeliveryAnalysisGraph({ analyticsRepository: repository, chain });
+    const graph = createDeliveryAnalysisGraph({
+      analyticsRepository: repository,
+      deliveryBreakdownsRepository: createFakeDeliveryBreakdownsRepository().repository,
+      chain,
+    });
     const onDegraded = vi.fn();
 
     const report = await new RunDeliveryAnalysis(graph, onDegraded).execute(deliveryRequest);
@@ -76,6 +88,8 @@ describe('RunDeliveryAnalysis', () => {
     expect(report.metrics).toEqual(deliveryAnalysisMetrics);
     expect(report.sufficiency).toEqual(deliverySufficiency);
     expect(report.degraded).toEqual(AI_INTERPRETATION_NOT_COMPLETED);
+    // Os recortes são determinísticos: continuam na resposta mesmo sem a interpretação da IA.
+    expect(report.breakdowns).toEqual(emptyDeliveryBreakdowns);
     // O detalhe técnico vai só para o log, nunca para a resposta.
     expect(JSON.stringify(report)).not.toContain('ECONNREFUSED');
     expect(onDegraded).toHaveBeenCalledWith(expect.stringContaining('ECONNREFUSED'));
@@ -91,11 +105,17 @@ describe('RunDeliveryAnalysis', () => {
       averageDeliveryDays: null,
     });
     const { chain, invoke } = createFakeDeliveryAnalysisChain(deliveryAnalysis);
-    const graph = createDeliveryAnalysisGraph({ analyticsRepository: repository, chain });
+    const graph = createDeliveryAnalysisGraph({
+      analyticsRepository: repository,
+      deliveryBreakdownsRepository: createFakeDeliveryBreakdownsRepository().repository,
+      chain,
+    });
 
     const report = await new RunDeliveryAnalysis(graph).execute(deliveryRequest);
 
     expect(report.analysis).toBeNull();
+    // Caminho sem IA: os recortes nem chegam a ser consultados.
+    expect(report.breakdowns).toBeNull();
     expect(report.sufficiency.status).toBe('insufficient');
     expect(report.sufficiency.reasons).toEqual(['Nenhum pedido entregue no período.']);
     expect(invoke).not.toHaveBeenCalled();
