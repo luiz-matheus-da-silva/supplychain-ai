@@ -5,6 +5,7 @@ import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import type { OpenAPIV3 } from 'openapi-types';
 
 import type { DeliveryAnalysisRunner } from '../../application/ai/use-cases/run-delivery-analysis.js';
+import type { DemandAnalysisRunner } from '../../application/ai/use-cases/run-demand-analysis.js';
 import type { SellerAnalysisRunner } from '../../application/ai/use-cases/run-seller-analysis.js';
 import type { AnalyticsRepository } from '../../application/analytics/ports/analytics.repository.js';
 import type { CategoriesRepository } from '../../application/categories/ports/categories.repository.js';
@@ -13,6 +14,7 @@ import type { ProductsRepository } from '../../application/products/ports/produc
 import type { SellersRepository } from '../../application/sellers/ports/sellers.repository.js';
 
 import { createLazyDeliveryAnalysisRunner } from '../../composition/delivery-analysis.composition.js';
+import { createLazyDemandAnalysisRunner } from '../../composition/demand-analysis.composition.js';
 import { createLazySellerAnalysisRunner } from '../../composition/seller-analysis.composition.js';
 import { PostgresAnalyticsRepository } from '../../infrastructure/analytics/repositories/postgres-analytics.repository.js';
 import { env } from '../../infrastructure/config/env.js';
@@ -45,6 +47,7 @@ interface BuildAppOptions {
   /** Permite injetar um executor falso da análise de IA (útil em testes). */
   deliveryAnalysisRunner?: DeliveryAnalysisRunner;
   sellerAnalysisRunner?: SellerAnalysisRunner;
+  demandAnalysisRunner?: DemandAnalysisRunner;
   /** Logger pronto (ex.: um pino gravando num array, para inspecionar logs num teste). */
   loggerInstance?: FastifyBaseLogger;
 }
@@ -81,6 +84,10 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
     ? () => options.sellerAnalysisRunner as SellerAnalysisRunner
     : createLazySellerAnalysisRunner(sellersRepository);
 
+  const getDemandAnalysisRunner = options.demandAnalysisRunner
+    ? () => options.demandAnalysisRunner as DemandAnalysisRunner
+    : createLazyDemandAnalysisRunner();
+
   // POST é necessário para o endpoint de IA (o navegador faz preflight CORS).
   app.register(cors, {
     origin: env.CORS_ORIGIN,
@@ -106,9 +113,10 @@ export function buildApp(options: BuildAppOptions = {}): FastifyInstance {
   app.register(createProductsRoutes(productsRepository), { prefix: '/api' });
   app.register(createCategoriesRoutes(categoriesRepository), { prefix: '/api' });
   app.register(createSellersRoutes(sellersRepository), { prefix: '/api' });
-  app.register(createAiRoutes(getDeliveryAnalysisRunner, getSellerAnalysisRunner), {
-    prefix: '/api',
-  });
+  app.register(
+    createAiRoutes(getDeliveryAnalysisRunner, getSellerAnalysisRunner, getDemandAnalysisRunner),
+    { prefix: '/api' },
+  );
 
   return app;
 }

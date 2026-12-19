@@ -8,6 +8,10 @@
     "seller_analysis": {
       "path": "./src/studio/seller-analysis.studio.ts:graph",
       "description": "Coleta os indicadores de um vendedor no PostgreSQL e gera um diagnóstico com o Ollama."
+    },
+    "demand_analysis": {
+      "path": "./src/studio/demand-analysis.studio.ts:graph",
+      "description": "Compara a demanda de dois períodos no PostgreSQL e gera uma interpretação com o Ollama."
     }
   }
 }

@@ -2,14 +2,18 @@ import type { FastifyPluginAsync } from 'fastify';
 
 import {
   AiServiceNotConfiguredError,
+  DemandCategoryNotFoundError,
   SellerNotFoundError,
 } from '../../../application/ai/errors.js';
 import type { DeliveryAnalysisRunner } from '../../../application/ai/use-cases/run-delivery-analysis.js';
+import type { DemandAnalysisRunner } from '../../../application/ai/use-cases/run-demand-analysis.js';
 import type { SellerAnalysisRunner } from '../../../application/ai/use-cases/run-seller-analysis.js';
 
 import { NotFoundError, ServiceUnavailableError } from '../errors/http-errors.js';
 import { toAnalyticsDateFilter } from '../mappers/analytics-filter.mapper.js';
+import { toDemandPeriod } from '../mappers/demand-period.mapper.js';
 import { deliveryAnalysisBodySchema } from '../schemas/delivery-analysis-body.schema.js';
+import { demandAnalysisBodySchema } from '../schemas/demand-analysis-body.schema.js';
 import { sellerAnalysisBodySchema } from '../schemas/seller-analysis-body.schema.js';
 import { parseRequest } from '../validation/parse-request.js';
 
@@ -23,6 +27,7 @@ import { parseRequest } from '../validation/parse-request.js';
 export function createAiRoutes(
   getDeliveryAnalysisRunner: () => DeliveryAnalysisRunner,
   getSellerAnalysisRunner: () => SellerAnalysisRunner,
+  getDemandAnalysisRunner: () => DemandAnalysisRunner,
 ): FastifyPluginAsync {
   return async (app) => {
     app.post('/ai/delivery-analysis', async (request) => {
@@ -67,6 +72,32 @@ export function createAiRoutes(
 
         if (error instanceof SellerNotFoundError) {
           throw new NotFoundError('SELLER_NOT_FOUND', error.message);
+        }
+
+        throw error;
+      }
+    });
+
+    app.post('/ai/demand-analysis', async (request) => {
+      // Os dois períodos são obrigatórios: não há "período anterior" implícito.
+      const body = parseRequest(demandAnalysisBodySchema, request.body, {
+        code: 'INVALID_BODY',
+        message: 'O corpo da requisição é inválido.',
+      });
+
+      try {
+        return await getDemandAnalysisRunner().execute({
+          current: toDemandPeriod(body.current),
+          comparison: toDemandPeriod(body.comparison),
+          ...(body.category ? { category: body.category } : {}),
+        });
+      } catch (error) {
+        if (error instanceof AiServiceNotConfiguredError) {
+          throw new ServiceUnavailableError('AI_NOT_CONFIGURED', error.message);
+        }
+
+        if (error instanceof DemandCategoryNotFoundError) {
+          throw new NotFoundError('CATEGORY_NOT_FOUND', error.message);
         }
 
         throw error;

@@ -205,7 +205,7 @@ describe('routeAfterDemandSufficiency', () => {
     ({
       request: { ...demandRequest, ...(category ? { category } : {}) },
       sufficiency: { status, isSufficient: status !== 'insufficient', reasons: [] },
-    }) as Parameters<typeof routeAfterDemandSufficiency>[0];
+    }) as unknown as Parameters<typeof routeAfterDemandSufficiency>[0];
 
   it('insuficiente vai ao relatório sem IA, com ou sem categoria', () => {
     expect(routeAfterDemandSufficiency(stateOf('insufficient'))).toBe('insufficient');

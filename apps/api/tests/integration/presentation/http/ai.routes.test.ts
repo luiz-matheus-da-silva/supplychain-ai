@@ -37,6 +37,7 @@ async function buildTestApp(execute: DeliveryAnalysisRunner['execute']) {
     createAiRoutes(
       () => ({ execute }),
       () => ({ execute: vi.fn() }),
+      () => ({ execute: vi.fn() }),
     ),
     { prefix: '/api' },
   );
